@@ -15,8 +15,21 @@ import {
 
 export { LOCAL_AUTH_KEY, loadLocalAuthUser, saveLocalAuthUser };
 
-export function AuthModal({ t, close, onClose, onSignedIn }) {
+export function AuthModal({
+  t,
+  close,
+  onClose,
+  onSignedIn,
+  isWelcomePrompt = false,
+  subtitleOverride = '',
+  onContinueAsGuest,
+  onOpenJoinByCode
+}) {
   const handleClose = close || onClose || (() => {});
+  const tr = (key, fallback) => {
+    const res = typeof t === 'function' ? t(key) : '';
+    return !res || res === key ? fallback : res;
+  };
   const cloudConfigured = isFirebaseConfigured();
   const [mode, setMode] = useState('signin'); // 'signin' | 'signup' | 'reset'
   const [email, setEmail] = useState('');
@@ -175,7 +188,7 @@ export function AuthModal({ t, close, onClose, onSignedIn }) {
     <div className="overlay" onMouseDown={e => e.target === e.currentTarget && handleClose()}>
       <div
         ref={ref}
-        className="sheet auth-sheet reveal-parent"
+        className={`sheet auth-sheet${isWelcomePrompt ? '' : ' reveal-parent'}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby="auth-title"
@@ -183,9 +196,20 @@ export function AuthModal({ t, close, onClose, onSignedIn }) {
         <button className="x" type="button" aria-label={t('close')} onClick={handleClose}>
           ×
         </button>
-        <h2 id="auth-title">{t('authTitle')}</h2>
-        <p className="muted hover-explanation" style={{ marginBottom: 12 }}>
-          {t('authSubtitle')}
+        <h2 id="auth-title">
+          {isWelcomePrompt ? tr('welcomeAuthTitle', 'Welcome to VanshVriksha') : t('authTitle')}
+        </h2>
+        <p
+          className={`muted${isWelcomePrompt || subtitleOverride ? '' : ' hover-explanation'}`}
+          style={{ marginBottom: 14, lineHeight: 1.5 }}
+        >
+          {subtitleOverride ||
+            (isWelcomePrompt
+              ? tr(
+                  'welcomeAuthSubtitle',
+                  'Sign in to build your private family tree, sync across devices, or join a shared family tree with an Access Code.'
+                )
+              : t('authSubtitle'))}
         </p>
 
         {!cloudConfigured && (
@@ -312,6 +336,40 @@ export function AuthModal({ t, close, onClose, onSignedIn }) {
             )}
           </div>
         </form>
+
+        {(onContinueAsGuest || onOpenJoinByCode) && (
+          <div
+            className="actions"
+            style={{
+              marginTop: 16,
+              paddingTop: 14,
+              borderTop: '1px solid var(--border-subtle)',
+              justifyContent: 'space-between',
+              alignItems: 'center'
+            }}
+          >
+            {onContinueAsGuest && (
+              <button
+                type="button"
+                className="btn ghost auth-guest-btn"
+                disabled={busy}
+                onClick={onContinueAsGuest}
+              >
+                {tr('continueAsGuest', 'Continue as Guest')}
+              </button>
+            )}
+            {onOpenJoinByCode && (
+              <button
+                type="button"
+                className="zbtn auth-join-code-btn"
+                disabled={busy}
+                onClick={onOpenJoinByCode}
+              >
+                {tr('joinWithCodeBtn', 'Join with Code')}
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

@@ -642,3 +642,64 @@ test('SEO & Post-Launch readiness: robots.txt, sitemap.xml, OG cover, GA4 init, 
   assert.equal(parsedLd['@context'], 'https://schema.org');
   assert.ok(Array.isArray(parsedLd['@graph']) && parsedLd['@graph'].length >= 3);
 });
+
+test('Guest sign-in prompt, ShareCodes rules, Join with Code, and pending request badge', async () => {
+  const { en } = await import('../src/i18n/en.js');
+  const { hi } = await import('../src/i18n/hi.js');
+  for (const key of [
+    'continueAsGuest',
+    'welcomeAuthTitle',
+    'welcomeAuthSubtitle',
+    'joinWithCodeBtn',
+    'membersWithAccessTitle',
+    'revokeAccessBtn'
+  ]) {
+    assert.ok(en[key] && en[key].length > 0, `en.${key} missing`);
+    assert.ok(hi[key] && hi[key].length > 0, `hi.${key} missing`);
+  }
+
+  const rules = readFileSync(resolve(process.cwd(), 'firestore.rules'), 'utf8');
+  assert.match(rules, /match \/shareCodes\/\{code\}/, 'firestore.rules must declare /shareCodes/{code}');
+  assert.match(rules, /allow list:\s*if false;/, '/shareCodes/{code} must forbid list queries');
+  assert.match(rules, /resource\.data\.status in \['pending', 'rejected'\]/, 'joinRequests must allow rejected resubmission');
+  assert.match(rules, /'memberDirectory'/, 'private sharing rules must allow memberDirectory');
+
+  const t = createTranslator('en');
+  const AuthModal = await loadComponent('src/components/AuthModal.jsx');
+  const authHtml = renderComponentToHtml(AuthModal, {
+    t,
+    isWelcomePrompt: true,
+    onContinueAsGuest: () => {},
+    onOpenJoinByCode: () => {}
+  });
+  assert.match(authHtml, /Continue as Guest/);
+  assert.match(authHtml, /Join with Code/);
+  assert.match(authHtml, /Welcome to VanshVriksha/);
+
+  const LandingPage = await loadComponent('src/components/LandingPage.jsx');
+  const landHtml = renderComponentToHtml(LandingPage, {
+    t,
+    lang: 'en',
+    onExplore: () => {},
+    onCreate: () => {},
+    onJoinWithCode: () => {}
+  });
+  assert.match(landHtml, /Join with Code/);
+
+  const Navbar = await loadComponent('src/components/Navbar.jsx');
+  const navHtml = renderComponentToHtml(Navbar, {
+    t,
+    currentView: 'tree',
+    activeTreeId: 't_1',
+    pendingRequestCount: 3
+  });
+  assert.match(navHtml, /nav-badge-count/);
+
+  const Toolbar = await loadComponent('src/components/Toolbar.jsx');
+  const toolbarHtml = renderComponentToHtml(Toolbar, {
+    t,
+    pendingRequestCount: 2,
+    onOpenShareModal: () => {}
+  });
+  assert.match(toolbarHtml, /nav-badge-count/);
+});

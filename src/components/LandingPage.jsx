@@ -148,7 +148,8 @@ export function LandingPage({
   branchCount,
   onExplore,
   onCreate,
-  onNavigateMyTree
+  onNavigateMyTree,
+  onJoinWithCode
 }) {
   const translate = typeof t === 'function' ? t : (key => key);
   const tr = (key, fallback) => {
@@ -418,6 +419,15 @@ export function LandingPage({
               >
                 {tr('manageTreesBtn', lang === 'hi' ? 'वृक्ष प्रबंधन' : 'Manage Trees')}
               </button>
+              {onJoinWithCode && (
+                <button
+                  type="button"
+                  className="btn ghost btn-lg land-cta-join"
+                  onClick={onJoinWithCode}
+                >
+                  {tr('joinWithCodeBtn', lang === 'hi' ? 'कोड से जुड़ें' : 'Join with Code')}
+                </button>
+              )}
               <a
                 href="#quick-start-tutorials"
                 className="btn ghost btn-lg land-cta-tutorial"
@@ -434,6 +444,15 @@ export function LandingPage({
               <button type="button" className="btn ghost btn-lg land-cta-create" onClick={onCreate}>
                 {tr('navCreatePrivateCta', lang === 'hi' ? 'अपना वृक्ष बनाएँ' : 'Build your own tree')}
               </button>
+              {onJoinWithCode && (
+                <button
+                  type="button"
+                  className="btn ghost btn-lg land-cta-join"
+                  onClick={onJoinWithCode}
+                >
+                  {tr('joinWithCodeBtn', lang === 'hi' ? 'कोड से जुड़ें' : 'Join with Code')}
+                </button>
+              )}
               <a
                 href="#quick-start-tutorials"
                 className="btn ghost btn-lg land-cta-tutorial"

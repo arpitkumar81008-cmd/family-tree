@@ -18,6 +18,7 @@ export function Navbar({
   isPrivateTree,
   hasPrivateTree,
   isOwner,
+  pendingRequestCount = 0,
   user = null,
   onOpenAuth,
   onSignOut,
@@ -508,6 +509,11 @@ export function Navbar({
             title={translate('shareModalTitle')}
           >
             {copied ? translate('linkCopied') : translate('shareTreeBtn')}
+            {pendingRequestCount > 0 && (
+              <span className="nav-badge-count" aria-label={`${pendingRequestCount} pending`}>
+                {pendingRequestCount}
+              </span>
+            )}
           </button>
         )}
 

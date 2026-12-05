@@ -54,7 +54,8 @@ import {
   getApproveRequesterFromUrl,
   getShareCodeFromUrl,
   submitJoinRequest,
-  getMyJoinRequest
+  subscribeMyJoinRequest,
+  subscribePendingJoinRequests
 } from './services/treeSync.js';
 import { sendOwnerJoinRequestEmail } from './services/joinNotifications.js';
 import { recordAppMetric } from './services/analyticsStats.js';
@@ -138,6 +139,8 @@ export function App() {
   const [isShareOpen, setIsShareOpen] = useState(false);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [user, setUser] = useState(() => (isFirebaseConfigured() ? null : loadLocalAuthUser()));
+  const [authResolved, setAuthResolved] = useState(() => !isFirebaseConfigured());
+  const [isWelcomeAuth, setIsWelcomeAuth] = useState(false);
   const [activeTreeId, setActiveTreeId] = useState(() => parseViewStateFromUrl().treeId);
   const [activeTreeMeta, setActiveTreeMeta] = useState(null);
   const [userPrivateTreeId, setUserPrivateTreeId] = useState(() => getLastPrivateTreeId() || "");
@@ -146,10 +149,15 @@ export function App() {
   const [treeLoadError, setTreeLoadError] = useState(false);
   const [treeRetryCount, setTreeRetryCount] = useState(0);
   const [saveError, setSaveError] = useState(false);
-  const [lockedCodeInput, setLockedCodeInput] = useState("");
+  const [pendingShareCode, setPendingShareCode] = useState(() => getShareCodeFromUrl());
+  const [pendingShareTreeTitle, setPendingShareTreeTitle] = useState("");
+  const [pendingJoinCodeAfterAuth, setPendingJoinCodeAfterAuth] = useState("");
+  const [shareModalFocusJoinCode, setShareModalFocusJoinCode] = useState(false);
+  const [lockedCodeInput, setLockedCodeInput] = useState(() => getShareCodeFromUrl());
   const [lockedCodeError, setLockedCodeError] = useState("");
   const [approveRequesterUid, setApproveRequesterUid] = useState(() => getApproveRequesterFromUrl());
   const [myJoinRequest, setMyJoinRequest] = useState(null);
+  const [pendingRequests, setPendingRequests] = useState([]);
   const [requestRole, setRequestRole] = useState("viewer");
   const [requestNote, setRequestNote] = useState("");
   const [requestBusy, setRequestBusy] = useState(false);
@@ -275,6 +283,7 @@ export function App() {
   // Subscribe to Firebase Auth state (single source of truth when Firebase is configured)
   useEffect(() => {
     if (!isFirebaseConfigured()) {
+      setAuthResolved(true);
       const onStorage = e => {
         if (e.key === LOCAL_AUTH_KEY) {
           setUser(loadLocalAuthUser());
@@ -286,8 +295,25 @@ export function App() {
     return subscribeToAuth(fbUser => {
       setUser(fbUser);
       saveLocalAuthUser(fbUser);
+      setAuthResolved(true);
+      if (fbUser) {
+        setIsWelcomeAuth(false);
+      }
     });
   }, []);
+
+  // First-visit welcome Sign-In prompt (with "Continue as Guest" option)
+  useEffect(() => {
+    if (typeof window === "undefined" || !authResolved || user || !isFirebaseConfigured()) return;
+    let dismissed = false;
+    try {
+      dismissed = sessionStorage.getItem("vv_guest_dismissed") === "1";
+    } catch {}
+    if (!dismissed && !isCreateOpen && !isShareOpen) {
+      setIsWelcomeAuth(true);
+      setIsAuthOpen(true);
+    }
+  }, [authResolved, user, isCreateOpen, isShareOpen]);
 
   const hasPrivateTree = Boolean(
     user &&
@@ -818,18 +844,29 @@ export function App() {
   );
 
   useEffect(() => {
-    let cancelled = false;
     if (!treeAccessDenied || !activeTreeId || !user?.uid) {
       setMyJoinRequest(null);
       return undefined;
     }
-    getMyJoinRequest(activeTreeId, user).then(req => {
-      if (!cancelled) setMyJoinRequest(req);
+    return subscribeMyJoinRequest(activeTreeId, user, req => {
+      setMyJoinRequest(req);
+      if (req?.status === "approved") {
+        setTreeAccessDenied(false);
+        setLockedCodeError("");
+        setTreeRetryCount(c => c + 1);
+      }
     });
-    return () => {
-      cancelled = true;
-    };
   }, [treeAccessDenied, activeTreeId, user]);
+
+  useEffect(() => {
+    if (!isStrictOwner || !activeTreeId) {
+      setPendingRequests([]);
+      return undefined;
+    }
+    return subscribePendingJoinRequests(activeTreeId, list => {
+      setPendingRequests(Array.isArray(list) ? list : []);
+    });
+  }, [isStrictOwner, activeTreeId]);
 
   useEffect(() => {
     if (approveRequesterUid && isStrictOwner && activeTreeId) {
@@ -1543,7 +1580,9 @@ export function App() {
       if (err?.code === 'AUTH_REQUIRED') {
         setIsAuthOpen(true);
       } else if (err?.code === 'APPROVAL_REQUIRED') {
-        setLockedCodeInput("");
+        setLockedCodeInput(code);
+        setPendingShareCode(code);
+        if (err.treeTitle) setPendingShareTreeTitle(err.treeTitle);
         await handleRequestTreeAccess(null, code, err.treeId || "");
       } else {
         setLockedCodeError(t("joinByCodeNotFound"));
@@ -1567,7 +1606,8 @@ export function App() {
     setRequestMsg("");
     setRequestNotifyLinks(null);
     try {
-      const codeToSend = explicitCode || lockedCodeInput.trim() || getShareCodeFromUrl();
+      const codeToSend =
+        explicitCode || lockedCodeInput.trim() || pendingShareCode || getShareCodeFromUrl();
       const submitted = await submitJoinRequest(targetTreeId, {
         requestedRole: requestRole,
         shareCode: codeToSend,
@@ -1575,7 +1615,7 @@ export function App() {
         user
       });
       setMyJoinRequest(submitted);
-      setLockedCodeInput("");
+      if (codeToSend) setPendingShareCode(codeToSend);
       recordAppMetric("joinRequests");
       const notifyRes = await sendOwnerJoinRequestEmail({
         treeId: targetTreeId,
@@ -1631,11 +1671,18 @@ export function App() {
         isPrivateTree={Boolean(activeTreeMeta && activeTreeMeta.isPublic === false)}
         hasPrivateTree={hasPrivateTree}
         isOwner={isOwner}
+        pendingRequestCount={pendingRequests.length}
         user={user}
-        onOpenAuth={() => setIsAuthOpen(true)}
+        onOpenAuth={() => {
+          setIsWelcomeAuth(false);
+          setIsAuthOpen(true);
+        }}
         onSignOut={handleSignOut}
         onOpenTreesModal={() => setIsCreateOpen(true)}
-        onOpenShareModal={() => setIsShareOpen(true)}
+        onOpenShareModal={() => {
+          setShareModalFocusJoinCode(false);
+          setIsShareOpen(true);
+        }}
         onCreatePrivateTree={() => setIsCreateOpen(true)}
         onEnsurePrivateShareLink={handleEnsurePrivateShareLink}
         onNavigateHome={handleNavigateHome}
@@ -1686,6 +1733,10 @@ export function App() {
             onExplore={openDemoTree}
             onCreate={() => setIsCreateOpen(true)}
             onNavigateMyTree={handleNavigateMyTree}
+            onJoinWithCode={() => {
+              setShareModalFocusJoinCode(true);
+              setIsShareOpen(true);
+            }}
           />
         </main>
       ) : loadingTree ? (
@@ -1701,7 +1752,7 @@ export function App() {
           <section className="private-locked-screen" aria-labelledby="private-locked-heading">
             <div className="private-locked-card">
               <h1 id="private-locked-heading" className="private-locked-title">
-                {t("privateLockedTitle")}
+                {pendingShareTreeTitle || t("privateLockedTitle")}
               </h1>
               <p className="private-locked-body">{t("privateLockedBody")}</p>
               <div className="private-locked-actions">
@@ -1709,7 +1760,10 @@ export function App() {
                   <button
                     type="button"
                     className="btn primary"
-                    onClick={() => setIsAuthOpen(true)}
+                    onClick={() => {
+                      setIsWelcomeAuth(false);
+                      setIsAuthOpen(true);
+                    }}
                   >
                     {t("privateLockedSignInBtn")}
                   </button>
@@ -1930,8 +1984,12 @@ export function App() {
         onOpenMilestones={() => setIsMilestonesOpen(true)}
         onExportPng={handleExportPng}
         onPrintPoster={handlePrintPoster}
-        onOpenShareModal={() => setIsShareOpen(true)}
+        onOpenShareModal={() => {
+          setShareModalFocusJoinCode(false);
+          setIsShareOpen(true);
+        }}
         onOpenTreesModal={() => setIsCreateOpen(true)}
+        pendingRequestCount={pendingRequests.length}
       />
 
       {/* Interactive Canvas */}
@@ -2119,14 +2177,36 @@ export function App() {
             activeTreeId={activeTreeId}
             hasPrivateTree={hasPrivateTree}
             close={() => setIsCreateOpen(false)}
-            onOpenAuth={() => setIsAuthOpen(true)}
+            onOpenAuth={() => {
+              setIsWelcomeAuth(false);
+              setIsAuthOpen(true);
+            }}
             onSelectTree={handleSelectTree}
             onCreateBlank={handleCreateBlank}
             onImport={handleCreateImport}
             onRestore={handleCreateRestore}
             onOpenShareModal={() => {
               setIsCreateOpen(false);
+              setShareModalFocusJoinCode(false);
               setIsShareOpen(true);
+            }}
+            onRequireSignInForCode={code => {
+              setIsCreateOpen(false);
+              setPendingJoinCodeAfterAuth(code);
+              setPendingShareCode(code);
+              setLockedCodeInput(code);
+              setIsWelcomeAuth(false);
+              setIsAuthOpen(true);
+            }}
+            onNeedApproval={(treeId, code, title) => {
+              setIsCreateOpen(false);
+              setPendingShareCode(code || "");
+              setLockedCodeInput(code || "");
+              setPendingShareTreeTitle(title || "");
+              setActiveTreeId(treeId);
+              setCurrentView("tree");
+              setTreeAccessDenied(true);
+              setTreeIdInUrl(treeId);
             }}
           />
         </Suspense>
@@ -2140,13 +2220,26 @@ export function App() {
             activeTreeId={activeTreeId}
             activeTreeMeta={activeTreeMeta}
             highlightRequesterUid={approveRequesterUid}
+            initialFocusJoinCode={shareModalFocusJoinCode}
             onUpdateTreeMeta={patch =>
               setActiveTreeMeta(prev => (prev ? { ...prev, ...patch } : prev))
             }
             onSelectTree={handleSelectTree}
-            onOpenAuth={() => setIsAuthOpen(true)}
+            onOpenAuth={() => {
+              setIsWelcomeAuth(false);
+              setIsAuthOpen(true);
+            }}
+            onRequireSignInForCode={code => {
+              setIsShareOpen(false);
+              setPendingJoinCodeAfterAuth(code);
+              setPendingShareCode(code);
+              setLockedCodeInput(code);
+              setIsWelcomeAuth(false);
+              setIsAuthOpen(true);
+            }}
             close={() => {
               setIsShareOpen(false);
+              setShareModalFocusJoinCode(false);
               if (approveRequesterUid) setApproveRequesterUid("");
             }}
           />
@@ -2157,8 +2250,59 @@ export function App() {
         <Suspense fallback={null}>
           <AuthModal
             t={t}
-            close={() => setIsAuthOpen(false)}
-            onSignedIn={u => setUser(u)}
+            isWelcomePrompt={isWelcomeAuth}
+            subtitleOverride={
+              isWelcomeAuth && (activeTreeId || pendingShareCode)
+                ? t("sharedInviteAuthSubtitle")
+                : ""
+            }
+            onContinueAsGuest={() => {
+              try {
+                sessionStorage.setItem("vv_guest_dismissed", "1");
+              } catch {}
+              setIsWelcomeAuth(false);
+              setIsAuthOpen(false);
+            }}
+            onOpenJoinByCode={() => {
+              try {
+                sessionStorage.setItem("vv_guest_dismissed", "1");
+              } catch {}
+              setIsWelcomeAuth(false);
+              setIsAuthOpen(false);
+              setShareModalFocusJoinCode(true);
+              setIsShareOpen(true);
+            }}
+            close={() => {
+              try {
+                sessionStorage.setItem("vv_guest_dismissed", "1");
+              } catch {}
+              setIsWelcomeAuth(false);
+              setIsAuthOpen(false);
+            }}
+            onSignedIn={async u => {
+              setUser(u);
+              setIsWelcomeAuth(false);
+              if (pendingJoinCodeAfterAuth) {
+                const codeToJoin = pendingJoinCodeAfterAuth;
+                setPendingJoinCodeAfterAuth("");
+                try {
+                  const found = await findTreeByShareCode(codeToJoin);
+                  if (found) {
+                    handleSelectTree(found.id, found);
+                  }
+                } catch (err) {
+                  if (err?.code === "APPROVAL_REQUIRED" && err?.treeId) {
+                    setPendingShareCode(err.shareCode || codeToJoin);
+                    setLockedCodeInput(err.shareCode || codeToJoin);
+                    if (err.treeTitle) setPendingShareTreeTitle(err.treeTitle);
+                    setActiveTreeId(err.treeId);
+                    setCurrentView("tree");
+                    setTreeAccessDenied(true);
+                    setTreeIdInUrl(err.treeId);
+                  }
+                }
+              }
+            }}
           />
         </Suspense>
       )}

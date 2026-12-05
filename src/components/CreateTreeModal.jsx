@@ -20,7 +20,9 @@ export function CreateTreeModal({
   onCreateBlank,
   onImport,
   onRestore,
-  onOpenShareModal
+  onOpenShareModal,
+  onRequireSignInForCode,
+  onNeedApproval
 }) {
   const handleClose = close || onClose || (() => {});
   const [treeTitle, setTreeTitle] = useState('');
@@ -110,9 +112,17 @@ export function CreateTreeModal({
     } catch (err) {
       if (!mountedRef.current) return;
       if (err?.code === 'AUTH_REQUIRED') {
+        if (onRequireSignInForCode) {
+          onRequireSignInForCode(clean);
+          return;
+        }
         setMsg('Please sign in first to request access or open a shared tree.');
       } else if (err?.code === 'APPROVAL_REQUIRED' && err?.treeId) {
-        onSelectTree?.(err.treeId);
+        if (onNeedApproval) {
+          onNeedApproval(err.treeId, err.shareCode || clean, err.treeTitle || '');
+        } else {
+          onSelectTree?.(err.treeId);
+        }
         handleClose();
       } else if (err?.code === 'functions/resource-exhausted') {
         setMsg('Too many attempts. Please wait a few minutes and try again.');

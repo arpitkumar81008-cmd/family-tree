@@ -12,6 +12,7 @@ import {
   getDocs,
   setDoc,
   updateDoc,
+  deleteDoc,
   runTransaction,
   query,
   where,
@@ -743,13 +744,34 @@ export async function redeemShareCode(rawCode, fallbackTreeId = '') {
       }
     }
 
-    // Spark / Free-plan path: if treeId is known, check if already authorized; otherwise signal join request needed
-    if (parsedTreeId) {
+    // Spark / Free-plan path: resolve bare Access Code via shareCodes/{CODE} lookup collection
+    let resolvedTreeId = parsedTreeId;
+    let resolvedTitle = '';
+    let resolvedRole = 'viewer';
+
+    if (!resolvedTreeId && cleanCode) {
       try {
-        const snap = await getDoc(doc(db, 'trees', parsedTreeId));
+        const codeSnap = await getDoc(doc(db, 'shareCodes', cleanCode));
+        if (codeSnap.exists()) {
+          const codeData = codeSnap.data() || {};
+          if (typeof codeData.treeId === 'string' && codeData.treeId.trim()) {
+            resolvedTreeId = codeData.treeId.trim();
+            resolvedTitle = typeof codeData.treeTitle === 'string' ? codeData.treeTitle.trim() : '';
+            resolvedRole = codeData.shareCodeRole === 'editor' ? 'editor' : 'viewer';
+          }
+        }
+      } catch (codeErr) {
+        console.warn('Could not look up shareCode:', codeErr);
+      }
+    }
+
+    // If treeId is known (from URL or shareCodes/{CODE}), check if already authorized; otherwise signal join request needed
+    if (resolvedTreeId) {
+      try {
+        const snap = await getDoc(doc(db, 'trees', resolvedTreeId));
         if (snap.exists()) {
           if (cleanCode) {
-            recordUnlockedShareCode(parsedTreeId, cleanCode);
+            recordUnlockedShareCode(resolvedTreeId, cleanCode);
           }
           return { id: snap.id, ...snap.data() };
         }
@@ -757,8 +779,10 @@ export async function redeemShareCode(rawCode, fallbackTreeId = '') {
         if (err?.code === 'permission-denied') {
           const deniedErr = new Error('Owner approval is required to access this private tree.');
           deniedErr.code = 'APPROVAL_REQUIRED';
-          deniedErr.treeId = parsedTreeId;
+          deniedErr.treeId = resolvedTreeId;
+          deniedErr.treeTitle = resolvedTitle;
           deniedErr.shareCode = cleanCode;
+          deniedErr.shareCodeRole = resolvedRole;
           throw deniedErr;
         }
         throw err;
@@ -809,7 +833,11 @@ export async function getTreeSharingSettings(treeId) {
     shareCode: typeof localTree.shareCode === 'string' ? localTree.shareCode : '',
     shareCodeRole: localTree.shareCodeRole === 'editor' ? 'editor' : 'viewer',
     ownerNotificationEmail:
-      typeof localTree.ownerNotificationEmail === 'string' ? localTree.ownerNotificationEmail : ''
+      typeof localTree.ownerNotificationEmail === 'string' ? localTree.ownerNotificationEmail : '',
+    memberDirectory:
+      localTree.memberDirectory && typeof localTree.memberDirectory === 'object'
+        ? localTree.memberDirectory
+        : {}
   };
 
   const { db } = getFirebaseClients();
@@ -824,7 +852,9 @@ export async function getTreeSharingSettings(treeId) {
           shareCode: typeof d.shareCode === 'string' ? d.shareCode : '',
           shareCodeRole: d.shareCodeRole === 'editor' ? 'editor' : 'viewer',
           ownerNotificationEmail:
-            typeof d.ownerNotificationEmail === 'string' ? d.ownerNotificationEmail : ''
+            typeof d.ownerNotificationEmail === 'string' ? d.ownerNotificationEmail : '',
+          memberDirectory:
+            d.memberDirectory && typeof d.memberDirectory === 'object' ? d.memberDirectory : {}
         };
       }
     } catch (err) {
@@ -920,6 +950,25 @@ export async function updateTreeSharingSettings(treeId, patch, user) {
 
   const { db } = getFirebaseClients();
   if (db && isFirebaseConfigured()) {
+    let prevCode = '';
+    let existingRole = 'viewer';
+    let existingTitle = localMap[treeId]?.title || '';
+    if (
+      typeof patch.shareCode === 'string' ||
+      patch.shareCodeRole === 'viewer' ||
+      patch.shareCodeRole === 'editor' ||
+      typeof patch.title === 'string'
+    ) {
+      try {
+        const prevSnap = await getDoc(doc(db, 'trees', treeId, 'private', 'sharing'));
+        if (prevSnap.exists()) {
+          const prevData = prevSnap.data() || {};
+          prevCode = typeof prevData.shareCode === 'string' ? prevData.shareCode.trim().toUpperCase() : '';
+          existingRole = prevData.shareCodeRole === 'editor' ? 'editor' : 'viewer';
+        }
+      } catch {}
+    }
+
     if (Object.keys(publicPatch).length > 0) {
       await updateDoc(doc(db, 'trees', treeId), {
         ...publicPatch,
@@ -935,6 +984,40 @@ export async function updateTreeSharingSettings(treeId, patch, user) {
         },
         { merge: true }
       );
+    }
+
+    // Keep Spark-plan shareCodes/{CODE} lookup index in sync with owner's shareCode
+    const nextCode =
+      typeof cleanPatch.shareCode === 'string' ? cleanPatch.shareCode : prevCode;
+    const nextRole =
+      cleanPatch.shareCodeRole === 'editor' || cleanPatch.shareCodeRole === 'viewer'
+        ? cleanPatch.shareCodeRole
+        : existingRole;
+    const nextTitle = (cleanPatch.title || existingTitle || '').trim().slice(0, 120);
+
+    if (typeof cleanPatch.shareCode === 'string' && prevCode && prevCode !== nextCode) {
+      try {
+        await deleteDoc(doc(db, 'shareCodes', prevCode));
+      } catch {}
+    }
+    if (
+      nextCode &&
+      /^[A-Z0-9][A-Z0-9_-]{3,31}$/.test(nextCode) &&
+      (typeof cleanPatch.shareCode === 'string' ||
+        cleanPatch.shareCodeRole ||
+        typeof cleanPatch.title === 'string')
+    ) {
+      try {
+        await setDoc(doc(db, 'shareCodes', nextCode), {
+          treeId,
+          treeTitle: nextTitle,
+          ownerUid: user.uid,
+          shareCodeRole: nextRole,
+          updatedAt: serverTimestamp()
+        });
+      } catch (scErr) {
+        console.warn('Could not sync shareCodes lookup doc:', scErr);
+      }
     }
   }
 
@@ -1534,6 +1617,37 @@ export async function getMyJoinRequest(treeId, user) {
 }
 
 /**
+ * Subscribes live to the current user's join request document under `trees/{treeId}/joinRequests/{user.uid}`
+ * so an awaiting requester automatically detects approval or decline without refreshing the page.
+ *
+ * @param {string} treeId
+ * @param {object | null} user
+ * @param {(req: object | null) => void} onChange
+ * @returns {() => void}
+ */
+export function subscribeMyJoinRequest(treeId, user, onChange) {
+  if (!treeId || !user?.uid || typeof onChange !== 'function') return () => {};
+
+  const { db } = getFirebaseClients();
+  if (db && isFirebaseConfigured()) {
+    const reqRef = doc(db, 'trees', treeId, 'joinRequests', user.uid);
+    return onSnapshot(
+      reqRef,
+      snap => {
+        onChange(snap.exists() ? { id: snap.id, ...snap.data() } : null);
+      },
+      () => {
+        onChange(null);
+      }
+    );
+  }
+
+  const localAll = readLocalJoinRequests();
+  onChange(localAll[treeId]?.[user.uid] || null);
+  return () => {};
+}
+
+/**
  * Subscribes (owner-only) to pending join requests for `treeId`.
  *
  * @param {string} treeId
@@ -1591,6 +1705,7 @@ export async function respondToJoinRequest(
   const localAll = readLocalJoinRequests();
   const localReq = localAll[treeId]?.[requesterUid];
   let requesterEmail = String(localReq?.requesterEmail || '').trim().toLowerCase();
+  let requesterName = String(localReq?.requesterName || '').trim().slice(0, 120);
   if (localReq) {
     localReq.status = approve ? 'approved' : 'rejected';
     if (approve) localReq.approvedRole = approvedRole;
@@ -1613,6 +1728,14 @@ export async function respondToJoinRequest(
             new Set([...currentViewers.filter(uid => uid !== requesterUid), requesterUid])
           ).slice(0, 50)
         : currentViewers.filter(uid => uid !== requesterUid);
+    const prevDir =
+      treeData.memberDirectory && typeof treeData.memberDirectory === 'object'
+        ? treeData.memberDirectory
+        : {};
+    treeData.memberDirectory = {
+      ...prevDir,
+      [requesterUid]: { name: requesterName, email: requesterEmail, role: approvedRole }
+    };
     treeData.updatedAt = nowIso;
     writeLocalTrees(localMap);
   }
@@ -1637,17 +1760,14 @@ export async function respondToJoinRequest(
         if (reqData.requesterEmail) {
           requesterEmail = String(reqData.requesterEmail).trim().toLowerCase();
         }
+        if (reqData.requesterName) {
+          requesterName = String(reqData.requesterName).trim().slice(0, 120);
+        }
 
         const currentCollabs = Array.isArray(treeData.collaboratorUids)
           ? treeData.collaboratorUids
           : [];
         const currentViewers = Array.isArray(treeData.viewerUids) ? treeData.viewerUids : [];
-        const currentEditorEmails = Array.isArray(treeData.editorEmails)
-          ? treeData.editorEmails
-          : [];
-        const currentViewerEmails = Array.isArray(treeData.viewerEmails)
-          ? treeData.viewerEmails
-          : [];
 
         const nextCollabs =
           approvedRole === 'editor'
@@ -1675,31 +1795,38 @@ export async function respondToJoinRequest(
         }
       });
 
-      if (requesterEmail) {
-        try {
-          const sharingSnap = await getDoc(sharingRef);
-          const sData = sharingSnap.exists() ? sharingSnap.data() || {} : {};
-          const sEditors = Array.isArray(sData.editorEmails) ? sData.editorEmails : [];
-          const sViewers = Array.isArray(sData.viewerEmails) ? sData.viewerEmails : [];
-          await setDoc(
-            sharingRef,
-            {
-              editorEmails:
-                approvedRole === 'editor'
-                  ? Array.from(new Set([...sEditors, requesterEmail])).slice(0, 50)
-                  : sEditors.filter(em => em !== requesterEmail),
-              viewerEmails:
-                approvedRole === 'viewer'
-                  ? Array.from(
-                      new Set([...sViewers.filter(em => em !== requesterEmail), requesterEmail])
-                    ).slice(0, 50)
-                  : sViewers.filter(em => em !== requesterEmail),
-              updatedAt: serverTimestamp()
-            },
-            { merge: true }
-          );
-        } catch {}
-      }
+      try {
+        const sharingSnap = await getDoc(sharingRef);
+        const sData = sharingSnap.exists() ? sharingSnap.data() || {} : {};
+        const sEditors = Array.isArray(sData.editorEmails) ? sData.editorEmails : [];
+        const sViewers = Array.isArray(sData.viewerEmails) ? sData.viewerEmails : [];
+        const sDir =
+          sData.memberDirectory && typeof sData.memberDirectory === 'object'
+            ? { ...sData.memberDirectory }
+            : {};
+        sDir[requesterUid] = {
+          name: requesterName,
+          email: requesterEmail,
+          role: approvedRole
+        };
+        const sharingUpdate = {
+          memberDirectory: sDir,
+          updatedAt: serverTimestamp()
+        };
+        if (requesterEmail) {
+          sharingUpdate.editorEmails =
+            approvedRole === 'editor'
+              ? Array.from(new Set([...sEditors, requesterEmail])).slice(0, 50)
+              : sEditors.filter(em => em !== requesterEmail);
+          sharingUpdate.viewerEmails =
+            approvedRole === 'viewer'
+              ? Array.from(
+                  new Set([...sViewers.filter(em => em !== requesterEmail), requesterEmail])
+                ).slice(0, 50)
+              : sViewers.filter(em => em !== requesterEmail);
+        }
+        await setDoc(sharingRef, sharingUpdate, { merge: true });
+      } catch {}
     } else {
       await updateDoc(reqRef, {
         status: 'rejected',
@@ -1709,4 +1836,184 @@ export async function respondToJoinRequest(
   }
 
   return { status: approve ? 'approved' : 'rejected', approvedRole };
+}
+
+/**
+ * Updates an approved member's role (`'viewer'` or `'editor'`) on `trees/{treeId}`
+ * and updates the owner's private `memberDirectory`.
+ *
+ * @param {string} treeId
+ * @param {string} targetUid
+ * @param {'viewer' | 'editor'} newRole
+ * @param {object} ownerUser
+ * @returns {Promise<{ collaboratorUids: string[], viewerUids: string[], memberDirectory: object } | null>}
+ */
+export async function updateTreeMemberRole(treeId, targetUid, newRole, ownerUser) {
+  if (!treeId || !targetUid || !ownerUser?.uid) return null;
+  const role = newRole === 'editor' ? 'editor' : 'viewer';
+  const nowIso = new Date().toISOString();
+
+  let updatedCollabs = [];
+  let updatedViewers = [];
+  let updatedDir = {};
+
+  const localMap = readLocalTrees();
+  if (localMap[treeId]) {
+    const t = localMap[treeId];
+    const currCollabs = Array.isArray(t.collaboratorUids) ? t.collaboratorUids : [];
+    const currViewers = Array.isArray(t.viewerUids) ? t.viewerUids : [];
+    updatedCollabs =
+      role === 'editor'
+        ? Array.from(new Set([...currCollabs, targetUid])).slice(0, 50)
+        : currCollabs.filter(u => u !== targetUid);
+    updatedViewers =
+      role === 'viewer'
+        ? Array.from(new Set([...currViewers.filter(u => u !== targetUid), targetUid])).slice(0, 50)
+        : currViewers.filter(u => u !== targetUid);
+    const dir = t.memberDirectory && typeof t.memberDirectory === 'object' ? { ...t.memberDirectory } : {};
+    if (dir[targetUid]) dir[targetUid] = { ...dir[targetUid], role };
+    else dir[targetUid] = { name: '', email: '', role };
+    updatedDir = dir;
+    t.collaboratorUids = updatedCollabs;
+    t.viewerUids = updatedViewers;
+    t.memberDirectory = updatedDir;
+    t.updatedAt = nowIso;
+    writeLocalTrees(localMap);
+  }
+
+  const { db } = getFirebaseClients();
+  if (db && isFirebaseConfigured()) {
+    const treeRef = doc(db, 'trees', treeId);
+    const sharingRef = doc(db, 'trees', treeId, 'private', 'sharing');
+    await runTransaction(db, async tx => {
+      const snap = await tx.get(treeRef);
+      if (!snap.exists()) throw new Error('Tree not found');
+      const d = snap.data() || {};
+      if (d.ownerUid !== ownerUser.uid) throw new Error('Only the tree owner can manage access.');
+      const currCollabs = Array.isArray(d.collaboratorUids) ? d.collaboratorUids : [];
+      const currViewers = Array.isArray(d.viewerUids) ? d.viewerUids : [];
+      updatedCollabs =
+        role === 'editor'
+          ? Array.from(new Set([...currCollabs, targetUid])).slice(0, 50)
+          : currCollabs.filter(u => u !== targetUid);
+      updatedViewers =
+        role === 'viewer'
+          ? Array.from(new Set([...currViewers.filter(u => u !== targetUid), targetUid])).slice(0, 50)
+          : currViewers.filter(u => u !== targetUid);
+      tx.update(treeRef, {
+        collaboratorUids: updatedCollabs,
+        viewerUids: updatedViewers,
+        updatedAt: serverTimestamp()
+      });
+    });
+
+    try {
+      const sharingSnap = await getDoc(sharingRef);
+      const sData = sharingSnap.exists() ? sharingSnap.data() || {} : {};
+      const dir =
+        sData.memberDirectory && typeof sData.memberDirectory === 'object'
+          ? { ...sData.memberDirectory }
+          : {};
+      dir[targetUid] = { ...(dir[targetUid] || { name: '', email: '' }), role };
+      updatedDir = dir;
+      await setDoc(
+        sharingRef,
+        { memberDirectory: dir, updatedAt: serverTimestamp() },
+        { merge: true }
+      );
+    } catch {}
+  }
+
+  return { collaboratorUids: updatedCollabs, viewerUids: updatedViewers, memberDirectory: updatedDir };
+}
+
+/**
+ * Revokes an approved member's access from `trees/{treeId}` (`collaboratorUids` & `viewerUids`)
+ * and removes them from `trees/{treeId}/private/sharing`.
+ *
+ * @param {string} treeId
+ * @param {string} targetUid
+ * @param {object} ownerUser
+ * @returns {Promise<{ collaboratorUids: string[], viewerUids: string[], memberDirectory: object } | null>}
+ */
+export async function revokeTreeMember(treeId, targetUid, ownerUser) {
+  if (!treeId || !targetUid || !ownerUser?.uid) return null;
+  const nowIso = new Date().toISOString();
+
+  let updatedCollabs = [];
+  let updatedViewers = [];
+  let updatedDir = {};
+  let removedEmail = '';
+
+  const localMap = readLocalTrees();
+  if (localMap[treeId]) {
+    const t = localMap[treeId];
+    updatedCollabs = (Array.isArray(t.collaboratorUids) ? t.collaboratorUids : []).filter(
+      u => u !== targetUid
+    );
+    updatedViewers = (Array.isArray(t.viewerUids) ? t.viewerUids : []).filter(
+      u => u !== targetUid
+    );
+    const dir = t.memberDirectory && typeof t.memberDirectory === 'object' ? { ...t.memberDirectory } : {};
+    removedEmail = String(dir[targetUid]?.email || '').trim().toLowerCase();
+    delete dir[targetUid];
+    updatedDir = dir;
+    t.collaboratorUids = updatedCollabs;
+    t.viewerUids = updatedViewers;
+    t.memberDirectory = updatedDir;
+    t.updatedAt = nowIso;
+    writeLocalTrees(localMap);
+  }
+
+  const { db } = getFirebaseClients();
+  if (db && isFirebaseConfigured()) {
+    const treeRef = doc(db, 'trees', treeId);
+    const sharingRef = doc(db, 'trees', treeId, 'private', 'sharing');
+    await runTransaction(db, async tx => {
+      const snap = await tx.get(treeRef);
+      if (!snap.exists()) throw new Error('Tree not found');
+      const d = snap.data() || {};
+      if (d.ownerUid !== ownerUser.uid) throw new Error('Only the tree owner can revoke access.');
+      updatedCollabs = (Array.isArray(d.collaboratorUids) ? d.collaboratorUids : []).filter(
+        u => u !== targetUid
+      );
+      updatedViewers = (Array.isArray(d.viewerUids) ? d.viewerUids : []).filter(
+        u => u !== targetUid
+      );
+      tx.update(treeRef, {
+        collaboratorUids: updatedCollabs,
+        viewerUids: updatedViewers,
+        updatedAt: serverTimestamp()
+      });
+    });
+
+    try {
+      const sharingSnap = await getDoc(sharingRef);
+      const sData = sharingSnap.exists() ? sharingSnap.data() || {} : {};
+      const dir =
+        sData.memberDirectory && typeof sData.memberDirectory === 'object'
+          ? { ...sData.memberDirectory }
+          : {};
+      if (!removedEmail && dir[targetUid]?.email) {
+        removedEmail = String(dir[targetUid].email).trim().toLowerCase();
+      }
+      delete dir[targetUid];
+      updatedDir = dir;
+      const sharingPatch = {
+        memberDirectory: dir,
+        updatedAt: serverTimestamp()
+      };
+      if (removedEmail) {
+        sharingPatch.editorEmails = (Array.isArray(sData.editorEmails) ? sData.editorEmails : []).filter(
+          em => em !== removedEmail
+        );
+        sharingPatch.viewerEmails = (Array.isArray(sData.viewerEmails) ? sData.viewerEmails : []).filter(
+          em => em !== removedEmail
+        );
+      }
+      await setDoc(sharingRef, sharingPatch, { merge: true });
+    } catch {}
+  }
+
+  return { collaboratorUids: updatedCollabs, viewerUids: updatedViewers, memberDirectory: updatedDir };
 }

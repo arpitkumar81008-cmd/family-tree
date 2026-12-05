@@ -33,6 +33,7 @@ rules_version = '2';
 //   - shareCode: string (optional, 0..32 chars) - optional Family Access Code for server-side redemption
 //   - shareCodeRole: string (optional, enum: ['viewer', 'editor', '']) - role granted by shareCode
 //   - ownerNotificationEmail: string (optional, 0..160 chars) - optional email for owner join-request notifications
+//   - memberDirectory: map (optional, max 100 entries) - private map of approved member display names/emails for owner view
 //   - updatedAt: timestamp | number | string (optional) - last modification timestamp
 //
 // Subcollection: trees/{treeId}/joinRequests
@@ -47,6 +48,15 @@ rules_version = '2';
 //   - note: string (optional, 0..300 chars) - optional message from the requester
 //   - status: string (required, enum: ['pending', 'approved', 'rejected']) - request status
 //   - createdAt: timestamp | number | string (optional) - creation timestamp
+//   - updatedAt: timestamp | number | string (optional) - last modification timestamp
+//
+// Collection: shareCodes
+// Document ID: {code} (4..32 uppercase alphanumeric/hyphen/underscore chars, e.g., FAM-8K2P)
+// Fields:
+//   - treeId: string (required, 1..128 chars, immutable on update) - target tree identifier
+//   - treeTitle: string (optional, 0..120 chars) - display title of the tree for join preview
+//   - ownerUid: string (required, must match request.auth.uid) - UID of the tree owner
+//   - shareCodeRole: string (required, enum: ['viewer', 'editor']) - default role requested via this code
 //   - updatedAt: timestamp | number | string (optional) - last modification timestamp
 //
 // Collection: admins
@@ -251,6 +261,7 @@ service cloud.firestore {
           'shareCode',
           'shareCodeRole',
           'ownerNotificationEmail',
+          'memberDirectory',
           'updatedAt'
         ]) &&
         (!('viewerEmails' in doc) ||
@@ -262,6 +273,30 @@ service cloud.firestore {
           doc.shareCodeRole == null ||
           (doc.shareCodeRole is string && doc.shareCodeRole in ['viewer', 'editor', ''])) &&
         isValidOptionalString('ownerNotificationEmail', 0, 160) &&
+        (!('memberDirectory' in doc) ||
+          (doc.memberDirectory is map && doc.memberDirectory.size() <= 100)) &&
+        isValidOptionalTime('updatedAt');
+    }
+
+    function isValidShareCodePayload(doc, code) {
+      return code.matches('^[A-Z0-9][A-Z0-9_-]{3,31}$') &&
+        hasRequiredFields(['treeId', 'ownerUid', 'shareCodeRole']) &&
+        hasOnlyAllowedFields([
+          'treeId',
+          'treeTitle',
+          'ownerUid',
+          'shareCodeRole',
+          'updatedAt'
+        ]) &&
+        (doc.treeId is string) &&
+        doc.treeId.size() >= 1 &&
+        doc.treeId.size() <= 128 &&
+        (doc.ownerUid is string) &&
+        doc.ownerUid == request.auth.uid &&
+        (doc.shareCodeRole is string) &&
+        doc.shareCodeRole in ['viewer', 'editor'] &&
+        (!('treeTitle' in doc) ||
+          (doc.treeTitle is string && doc.treeTitle.size() <= 120)) &&
         isValidOptionalTime('updatedAt');
     }
 
@@ -467,7 +502,7 @@ service cloud.firestore {
              request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'approvedRole', 'updatedAt'])) ||
             (isAuthenticated() &&
              request.auth.uid == requesterUid &&
-             resource.data.status == 'pending' &&
+             resource.data.status in ['pending', 'rejected'] &&
              request.resource.data.status == 'pending' &&
              request.resource.data.requesterUid == requesterUid &&
              isValidRequesterEmail(request.resource.data) &&
@@ -478,6 +513,28 @@ service cloud.firestore {
         allow delete: if isAuthenticated() &&
           (request.auth.uid == requesterUid || isParentTreeOwner(treeId));
       }
+    }
+
+    // ===============================================================
+    // Collection Rules: /shareCodes/{code}
+    // ===============================================================
+    // Spark-plan-compatible code-only tree lookup (zero scraping, zero PII).
+    // Signed-in users who already know the exact code may resolve it via get;
+    // collection listing is strictly denied; only the parent tree owner may
+    // create, update, or delete share code mappings.
+
+    match /shareCodes/{code} {
+      allow get: if isAuthenticated();
+      allow list: if false;
+      allow create: if isAuthenticated() &&
+        isValidShareCodePayload(request.resource.data, code) &&
+        isParentTreeOwner(request.resource.data.treeId);
+      allow update: if isAuthenticated() &&
+        isValidShareCodePayload(request.resource.data, code) &&
+        isParentTreeOwner(resource.data.treeId) &&
+        request.resource.data.treeId == resource.data.treeId;
+      allow delete: if isAuthenticated() &&
+        isParentTreeOwner(resource.data.treeId);
     }
 
     // ===============================================================

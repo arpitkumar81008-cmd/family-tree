@@ -24,6 +24,7 @@ export function Toolbar({
   onPrintPoster,
   onOpenShareModal,
   onOpenTreesModal,
+  pendingRequestCount = 0,
 }) {
   const [isToolsOpen, setIsToolsOpen] = useState(false);
   const toolsRef = useRef(null);
@@ -190,6 +191,11 @@ export function Toolbar({
                 {tr('shareTreeBtn', lang === 'hi' ? 'साझा करें व कोड' : 'Share & Code')}
               </span>
               <span className="btn-label-short">{lang === 'hi' ? 'साझा' : 'Share'}</span>
+              {pendingRequestCount > 0 && (
+                <span className="nav-badge-count" aria-label={`${pendingRequestCount} pending`}>
+                  {pendingRequestCount}
+                </span>
+              )}
             </button>
           )}
 

@@ -7,7 +7,9 @@ import {
   buildPrivateShareUrl,
   submitJoinRequest,
   subscribePendingJoinRequests,
-  respondToJoinRequest
+  respondToJoinRequest,
+  updateTreeMemberRole,
+  revokeTreeMember
 } from '../services/treeSync.js';
 import { sendOwnerJoinRequestEmail } from '../services/joinNotifications.js';
 
@@ -17,13 +19,19 @@ export function ShareTreeModal({
   activeTreeId,
   activeTreeMeta,
   highlightRequesterUid = '',
+  initialFocusJoinCode = false,
   onUpdateTreeMeta,
   onSelectTree,
   onOpenAuth,
+  onRequireSignInForCode,
   close,
   onClose
 }) {
   const handleClose = close || onClose || (() => {});
+  const tr = (key, fallback) => {
+    const res = typeof t === 'function' ? t(key) : '';
+    return !res || res === key ? fallback : res;
+  };
   const isOwner = Boolean(
     user?.uid && activeTreeId && activeTreeMeta && activeTreeMeta.ownerUid === user.uid
   );
@@ -33,15 +41,12 @@ export function ShareTreeModal({
   const [shareCodeRole, setShareCodeRole] = useState(
     activeTreeMeta?.shareCodeRole === 'editor' ? 'editor' : 'viewer'
   );
-  const [viewerEmails, setViewerEmails] = useState(
-    Array.isArray(activeTreeMeta?.viewerEmails) ? activeTreeMeta.viewerEmails : []
-  );
-  const [editorEmails, setEditorEmails] = useState(
-    Array.isArray(activeTreeMeta?.editorEmails) ? activeTreeMeta.editorEmails : []
+  const [memberDirectory, setMemberDirectory] = useState(
+    activeTreeMeta?.memberDirectory && typeof activeTreeMeta.memberDirectory === 'object'
+      ? activeTreeMeta.memberDirectory
+      : {}
   );
 
-  const [emailInput, setEmailInput] = useState('');
-  const [emailRole, setEmailRole] = useState('editor');
   const [joinCodeInput, setJoinCodeInput] = useState('');
   const [msg, setMsg] = useState('');
   const [joinMsg, setJoinMsg] = useState('');
@@ -72,8 +77,9 @@ export function ShareTreeModal({
     setIsPublic(Boolean(activeTreeMeta?.isPublic));
     setShareCode(activeTreeMeta?.shareCode || '');
     setShareCodeRole(activeTreeMeta?.shareCodeRole === 'editor' ? 'editor' : 'viewer');
-    setViewerEmails(Array.isArray(activeTreeMeta?.viewerEmails) ? activeTreeMeta.viewerEmails : []);
-    setEditorEmails(Array.isArray(activeTreeMeta?.editorEmails) ? activeTreeMeta.editorEmails : []);
+    if (activeTreeMeta?.memberDirectory && typeof activeTreeMeta.memberDirectory === 'object') {
+      setMemberDirectory(activeTreeMeta.memberDirectory);
+    }
   }, [activeTreeMeta]);
 
   useEffect(() => {
@@ -84,8 +90,9 @@ export function ShareTreeModal({
         if (cancelled || !mountedRef.current || !settings) return;
         setShareCode(settings.shareCode || '');
         setShareCodeRole(settings.shareCodeRole === 'editor' ? 'editor' : 'viewer');
-        setViewerEmails(Array.isArray(settings.viewerEmails) ? settings.viewerEmails : []);
-        setEditorEmails(Array.isArray(settings.editorEmails) ? settings.editorEmails : []);
+        if (settings.memberDirectory && typeof settings.memberDirectory === 'object') {
+          setMemberDirectory(settings.memberDirectory);
+        }
       })
       .catch(() => {});
     const unsubRequests = subscribePendingJoinRequests(activeTreeId, list => {
@@ -164,8 +171,13 @@ export function ShareTreeModal({
   const handleSaveCode = async e => {
     e?.preventDefault?.();
     const clean = shareCode.trim().toUpperCase();
-    if (clean && clean.length < 10) {
-      setMsg('Access code must be at least 10 characters (or click Generate Code).');
+    if (clean && !/^[A-Z0-9][A-Z0-9_-]{5,31}$/.test(clean)) {
+      setMsg(
+        tr(
+          'shareCodeMinLenError',
+          'Access code must be at least 6 characters (letters, numbers, - or _).'
+        )
+      );
       return;
     }
     const prevCode = activeTreeMeta?.shareCode || '';
@@ -218,55 +230,6 @@ export function ShareTreeModal({
     } catch {}
   };
 
-  const handleAddEmail = async e => {
-    e.preventDefault();
-    const cleanEmail = emailInput.trim().toLowerCase();
-    if (!cleanEmail || !cleanEmail.includes('@')) return;
-
-    const prevViewers = viewerEmails;
-    const prevEditors = editorEmails;
-    let nextViewers = viewerEmails.filter(em => em !== cleanEmail);
-    let nextEditors = editorEmails.filter(em => em !== cleanEmail);
-
-    if (emailRole === 'editor') {
-      nextEditors = [...nextEditors, cleanEmail];
-    } else {
-      nextViewers = [...nextViewers, cleanEmail];
-    }
-
-    setViewerEmails(nextViewers);
-    setEditorEmails(nextEditors);
-    setEmailInput('');
-    const ok = await applySharingPatch({
-      viewerEmails: nextViewers,
-      editorEmails: nextEditors
-    });
-    if (!mountedRef.current) return;
-    if (ok) {
-      setMsg(t('shareInviteAddedMsg'));
-    } else {
-      setViewerEmails(prevViewers);
-      setEditorEmails(prevEditors);
-    }
-  };
-
-  const handleRemoveEmail = async targetEmail => {
-    const prevViewers = viewerEmails;
-    const prevEditors = editorEmails;
-    const nextViewers = viewerEmails.filter(em => em !== targetEmail);
-    const nextEditors = editorEmails.filter(em => em !== targetEmail);
-    setViewerEmails(nextViewers);
-    setEditorEmails(nextEditors);
-    const ok = await applySharingPatch({
-      viewerEmails: nextViewers,
-      editorEmails: nextEditors
-    });
-    if (!ok && mountedRef.current) {
-      setViewerEmails(prevViewers);
-      setEditorEmails(prevEditors);
-    }
-  };
-
   const handleRespondRequest = async (reqItem, approve, role = 'viewer') => {
     if (!isOwner || !activeTreeId || !reqItem?.requesterUid) return;
     setBusy(true);
@@ -275,6 +238,37 @@ export function ShareTreeModal({
       await respondToJoinRequest(activeTreeId, reqItem.requesterUid, { approve, role }, user);
       if (!mountedRef.current) return;
       setPendingRequests(prev => prev.filter(r => r.requesterUid !== reqItem.requesterUid));
+      if (approve) {
+        const uid = reqItem.requesterUid;
+        const currCollabs = Array.isArray(activeTreeMeta?.collaboratorUids)
+          ? activeTreeMeta.collaboratorUids
+          : [];
+        const currViewers = Array.isArray(activeTreeMeta?.viewerUids)
+          ? activeTreeMeta.viewerUids
+          : [];
+        const nextCollabs =
+          role === 'editor'
+            ? Array.from(new Set([...currCollabs, uid]))
+            : currCollabs.filter(id => id !== uid);
+        const nextViewers =
+          role === 'viewer'
+            ? Array.from(new Set([...currViewers.filter(id => id !== uid), uid]))
+            : currViewers.filter(id => id !== uid);
+        const nextDir = {
+          ...memberDirectory,
+          [uid]: {
+            name: reqItem.requesterName || '',
+            email: reqItem.requesterEmail || '',
+            role
+          }
+        };
+        setMemberDirectory(nextDir);
+        onUpdateTreeMeta?.({
+          collaboratorUids: nextCollabs,
+          viewerUids: nextViewers,
+          memberDirectory: nextDir
+        });
+      }
       setRequestActionMsg(approve ? t('requestApprovedMsg') : t('requestDeclinedMsg'));
     } catch (err) {
       if (mountedRef.current) {
@@ -284,6 +278,44 @@ export function ShareTreeModal({
       if (mountedRef.current) {
         setBusy(false);
       }
+    }
+  };
+
+  const handleChangeMemberRole = async (targetUid, newRole) => {
+    if (!isOwner || !activeTreeId || !targetUid) return;
+    setBusy(true);
+    setMsg('');
+    try {
+      const updated = await updateTreeMemberRole(activeTreeId, targetUid, newRole, user);
+      if (!mountedRef.current || !updated) return;
+      setMemberDirectory(updated.memberDirectory);
+      onUpdateTreeMeta?.(updated);
+      setMsg(tr('memberUpdatedMsg', 'Member access updated!'));
+    } catch (err) {
+      if (mountedRef.current) {
+        setMsg(err?.message || 'Could not update member role.');
+      }
+    } finally {
+      if (mountedRef.current) setBusy(false);
+    }
+  };
+
+  const handleRevokeMember = async targetUid => {
+    if (!isOwner || !activeTreeId || !targetUid) return;
+    setBusy(true);
+    setMsg('');
+    try {
+      const updated = await revokeTreeMember(activeTreeId, targetUid, user);
+      if (!mountedRef.current || !updated) return;
+      setMemberDirectory(updated.memberDirectory);
+      onUpdateTreeMeta?.(updated);
+      setMsg(tr('memberRevokedMsg', 'Access revoked.'));
+    } catch (err) {
+      if (mountedRef.current) {
+        setMsg(err?.message || 'Could not revoke member access.');
+      }
+    } finally {
+      if (mountedRef.current) setBusy(false);
     }
   };
 
@@ -306,27 +338,32 @@ export function ShareTreeModal({
     } catch (err) {
       if (!mountedRef.current) return;
       if (err?.code === 'AUTH_REQUIRED') {
+        if (onRequireSignInForCode) {
+          onRequireSignInForCode(raw);
+          return;
+        }
         setJoinMsg('Please sign in first to request access or open a shared tree.');
       } else if (err?.code === 'APPROVAL_REQUIRED' && err?.treeId) {
         try {
+          const requestedRole = err.shareCodeRole === 'editor' ? 'editor' : 'viewer';
           await submitJoinRequest(err.treeId, {
-            requestedRole: 'viewer',
-            shareCode: err.shareCode || '',
+            requestedRole,
+            shareCode: err.shareCode || raw.toUpperCase(),
             user
           });
           const notifyRes = await sendOwnerJoinRequestEmail({
             treeId: err.treeId,
+            treeTitle: err.treeTitle || '',
             requesterUid: user.uid,
             requesterName: user.displayName || '',
             requesterEmail: user.email || '',
-            requestedRole: 'viewer'
+            requestedRole
           });
           if (!mountedRef.current) return;
           setJoinNotifyLinks(notifyRes);
+          const treeLabel = err.treeTitle ? ` (${err.treeTitle})` : '';
           setJoinMsg(
-            notifyRes.sent
-              ? `${t('requestAccessSuccess')} ${t('ownerEmailSentAuto')}`
-              : t('requestAccessSuccess')
+            `${notifyRes.sent ? `${t('requestAccessSuccess')} ${t('ownerEmailSentAuto')}` : t('requestAccessSuccess')}${treeLabel}`
           );
         } catch (reqErr) {
           if (mountedRef.current) {
@@ -345,10 +382,32 @@ export function ShareTreeModal({
     }
   };
 
-  const allInvited = [
-    ...editorEmails.map(email => ({ email, role: 'editor' })),
-    ...viewerEmails.map(email => ({ email, role: 'viewer' }))
-  ];
+  const approvedMembers = (() => {
+    const editors = Array.isArray(activeTreeMeta?.collaboratorUids) ? activeTreeMeta.collaboratorUids : [];
+    const viewers = Array.isArray(activeTreeMeta?.viewerUids) ? activeTreeMeta.viewerUids : [];
+    const byUid = new Map();
+    editors.forEach(uid => {
+      if (!uid || uid === activeTreeMeta?.ownerUid) return;
+      const meta = memberDirectory?.[uid] || {};
+      byUid.set(uid, {
+        uid,
+        role: 'editor',
+        name: meta.name || '',
+        email: meta.email || ''
+      });
+    });
+    viewers.forEach(uid => {
+      if (!uid || uid === activeTreeMeta?.ownerUid || byUid.has(uid)) return;
+      const meta = memberDirectory?.[uid] || {};
+      byUid.set(uid, {
+        uid,
+        role: 'viewer',
+        name: meta.name || '',
+        email: meta.email || ''
+      });
+    });
+    return Array.from(byUid.values());
+  })();
 
   return (
     <div className="overlay" onMouseDown={e => e.target === e.currentTarget && handleClose()}>
@@ -375,7 +434,7 @@ export function ShareTreeModal({
           </p>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
             <input
-              ref={!isOwner ? firstRef : null}
+              ref={!isOwner || initialFocusJoinCode ? firstRef : null}
               type="text"
               placeholder={t('joinByCodePh')}
               value={joinCodeInput}
@@ -442,6 +501,14 @@ export function ShareTreeModal({
                             {reqItem.requesterEmail && reqItem.requesterName
                               ? ` (${reqItem.requesterEmail})`
                               : ''}
+                            {reqItem.shareCode && (
+                              <span
+                                className="chip"
+                                style={{ marginLeft: 8, fontSize: 11, padding: '2px 8px' }}
+                              >
+                                {tr('codeAttachedBadge', 'Valid code')}: {reqItem.shareCode}
+                              </span>
+                            )}
                           </div>
                           {reqItem.note && (
                             <div className="muted" style={{ fontSize: '12px' }}>
@@ -523,7 +590,7 @@ export function ShareTreeModal({
                 <label htmlFor="share-code-input">{t('shareCodeLabel')}</label>
                 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                   <input
-                    ref={firstRef}
+                    ref={isOwner && !initialFocusJoinCode ? firstRef : null}
                     id="share-code-input"
                     type="text"
                     placeholder={t('shareCodePlaceholder')}
@@ -596,58 +663,65 @@ export function ShareTreeModal({
               </div>
             </form>
 
-            {/* 3. Invite Relatives by Email */}
+            {/* 3. People with Access (Manage Approved Members & Revoke) */}
             <div className="create-option">
-              <h3>{t('shareEmailSectionTitle')}</h3>
+              <h3>{tr('membersWithAccessTitle', '3. People with Access')}</h3>
               <p className="muted" style={{ fontSize: '13px', marginBottom: '10px' }}>
-                {t('shareEmailSectionSub')}
+                {tr(
+                  'membersWithAccessSub',
+                  'View everyone approved on this family tree, change their role, or revoke access anytime.'
+                )}
               </p>
-              <form
-                onSubmit={handleAddEmail}
-                style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}
-              >
-                <input
-                  type="email"
-                  placeholder={t('shareEmailInputPh')}
-                  value={emailInput}
-                  onChange={e => setEmailInput(e.target.value)}
-                  style={{ flex: '1 1 200px' }}
-                />
-                <select
-                  value={emailRole}
-                  onChange={e => setEmailRole(e.target.value)}
-                  style={{ height: '38px', padding: '0 10px' }}
-                >
-                  <option value="editor">{t('shareRoleEditor')}</option>
-                  <option value="viewer">{t('shareRoleViewer')}</option>
-                </select>
-                <button type="submit" className="btn" disabled={busy || !emailInput.trim()}>
-                  {t('shareEmailAddBtn')}
-                </button>
-              </form>
 
-              {allInvited.length === 0 ? (
+              {approvedMembers.length === 0 ? (
                 <p className="muted" style={{ fontSize: '13px' }}>
-                  {t('shareEmailListEmpty')}
+                  {tr(
+                    'membersWithAccessEmpty',
+                    'No other family members have access yet. Share your Access Code or invite link above.'
+                  )}
                 </p>
               ) : (
                 <ul className="tree-directory">
-                  {allInvited.map(item => (
-                    <li key={item.email}>
-                      <div>
-                        <strong>{item.email}</strong>
-                        <span className="muted">
+                  {approvedMembers.map(member => (
+                    <li key={member.uid} style={{ flexWrap: 'wrap', gap: '8px' }}>
+                      <div style={{ minWidth: 0, flex: '1 1 180px' }}>
+                        <strong>{member.name || member.email || member.uid}</strong>
+                        {member.email && member.name && (
+                          <span className="muted" style={{ fontSize: '12px' }}>
+                            {' '}
+                            ({member.email})
+                          </span>
+                        )}
+                        <span className="muted" style={{ fontSize: '12px' }}>
                           {' '}
-                          · {item.role === 'editor' ? t('shareRoleEditor') : t('shareRoleViewer')}
+                          · {member.role === 'editor' ? t('shareRoleEditor') : t('shareRoleViewer')}
                         </span>
                       </div>
-                      <button
-                        type="button"
-                        className="chip"
-                        onClick={() => handleRemoveEmail(item.email)}
-                      >
-                        {t('shareEmailRemoveBtn')}
-                      </button>
+                      <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                        <button
+                          type="button"
+                          className="chip"
+                          disabled={busy}
+                          onClick={() =>
+                            handleChangeMemberRole(
+                              member.uid,
+                              member.role === 'editor' ? 'viewer' : 'editor'
+                            )
+                          }
+                        >
+                          {member.role === 'editor'
+                            ? tr('makeViewerBtn', 'Make Viewer')
+                            : tr('makeEditorBtn', 'Make Editor')}
+                        </button>
+                        <button
+                          type="button"
+                          className="chip"
+                          disabled={busy}
+                          onClick={() => handleRevokeMember(member.uid)}
+                        >
+                          {tr('revokeAccessBtn', 'Revoke')}
+                        </button>
+                      </div>
                     </li>
                   ))}
                 </ul>
@@ -656,7 +730,7 @@ export function ShareTreeModal({
 
             {msg && <p className="msg">{msg}</p>}
           </>
-        ) : (
+        ) : activeTreeId ? (
           <div className="create-option">
             <h3>{t('shareCopyInviteLinkBtn')}</h3>
             <div className="actions">
@@ -677,7 +751,7 @@ export function ShareTreeModal({
               )}
             </div>
           </div>
-        )}
+        ) : null}
       </div>
     </div>
   );
