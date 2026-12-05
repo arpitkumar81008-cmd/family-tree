@@ -4,6 +4,8 @@ import { getInitials } from '../data/familyData.js';
 import { calculateKinship } from '../utils/kinship.js';
 import { transliterateToHindi } from '../i18n/translit.js';
 import { compressPhotoFile } from '../utils/photoCompress.js';
+import { isSafePhotoUrl } from '../data/schema.js';
+import { getDefaultAvatarUrl } from '../utils/defaultAvatar.js';
 
 export function Sheet({
   id,
@@ -124,6 +126,8 @@ export function Sheet({
 
   const name = displayName(person.id);
   const initials = getInitials(name);
+  const hasCustomPhoto = typeof photo === 'string' && isSafePhotoUrl(photo);
+  const resolvedPhoto = hasCustomPhoto ? photo : getDefaultAvatarUrl(person);
   const relationWithViewer = viewer
     ? calculateKinship(familyIndex, viewer, person.id, lang)
     : null;
@@ -229,7 +233,7 @@ export function Sheet({
             padding: "14px"
           }}
         >
-          <Avatar photo={photo} label={t("photoOf", name)} text={initials} big gender={person.g} />
+          <Avatar photo={resolvedPhoto} label={t("photoOf", name)} text={initials} big gender={person.g} />
           <div style={{ flex: 1, minWidth: 0 }}>
             {isEditingDetails ? (
               <div style={{ display: "flex", flexDirection: "column", gap: "10px", width: "100%" }}>

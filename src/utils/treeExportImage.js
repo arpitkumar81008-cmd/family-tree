@@ -1,5 +1,6 @@
 import { getInitials } from '../data/familyData.js';
 import { isSafePhotoUrl } from '../data/schema.js';
+import { getDefaultAvatarUrl } from './defaultAvatar.js';
 
 const CARD_W = 96;
 const HEADER_H = 72;
@@ -265,7 +266,7 @@ export async function renderTreeToCanvas(
   // Preload all available avatar photos in parallel with timeout guard
   const photoEntries = await Promise.all(
     nodes.map(async (n) => {
-      const src = photos?.[n.id];
+      const src = photos?.[n.id] || getDefaultAvatarUrl(n.person);
       const img = src ? await loadAvatarImage(src, avatarTimeoutMs) : null;
       return [n.id, img];
     })

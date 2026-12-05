@@ -1,6 +1,7 @@
 import React from 'react';
 import { getInitials } from '../data/familyData.js';
 import { isSafePhotoUrl } from '../data/schema.js';
+import { getDefaultAvatarUrl } from '../utils/defaultAvatar.js';
 
 export function Avatar({ photo, label = '', text = '?', big = false, gender = '' }) {
   const genderClass = gender === 'M' ? ' is-male' : gender === 'F' ? ' is-female' : '';
@@ -56,6 +57,8 @@ export const Card = React.memo(function Card({
   const safeY = Number.isFinite(pos?.y) ? pos.y : 0;
   const safeHeight = Number.isFinite(cardHeight) && cardHeight > 0 ? cardHeight : 138;
   const cleanRelLabel = typeof relationLabel === 'string' ? relationLabel.trim() : '';
+  const hasCustomPhoto = typeof photo === 'string' && isSafePhotoUrl(photo);
+  const resolvedPhoto = hasCustomPhoto ? photo : getDefaultAvatarUrl(person);
 
   const handleKeyDown = (e) => {
     onKeyDown?.(e);
@@ -81,7 +84,7 @@ export const Card = React.memo(function Card({
       onClick={onClick}
       onKeyDown={handleKeyDown}
     >
-      <Avatar photo={photo} label={translate("photoOf", name)} text={initials} gender={person.g} />
+      <Avatar photo={resolvedPhoto} label={translate("photoOf", name)} text={initials} gender={person.g} />
       {!isCompact && <span className="nm">{name}</span>}
       {!isCompact && cleanRelLabel && <span className="rl">{cleanRelLabel}</span>}
       {!isCompact && person.late && <span className="tag">{translate("lateTag")}</span>}
