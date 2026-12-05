@@ -48,26 +48,58 @@ export function Sheet({
 
   const sheetRef = useRef(null);
   const fileInputRef = useRef(null);
+  const cameraInputRef = useRef(null);
+  const videoRef = useRef(null);
+  const streamRef = useRef(null);
   const mountedRef = useRef(true);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [cameraFacing, setCameraFacing] = useState("user");
   const editTranslitSeqRef = useRef(0);
   const subTranslitSeqRef = useRef(0);
   const editHiAutoRef = useRef(true);
   const subHiAutoRef = useRef(true);
 
+  const stopCameraStream = () => {
+    if (streamRef.current) {
+      try {
+        streamRef.current.getTracks().forEach(track => track.stop());
+      } catch {
+        // Ignore stream cleanup failures
+      }
+      streamRef.current = null;
+    }
+    if (videoRef.current) {
+      try {
+        videoRef.current.srcObject = null;
+      } catch {
+        // Ignore video reset failures
+      }
+    }
+  };
+
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
+      stopCameraStream();
       editTranslitSeqRef.current += 1;
       subTranslitSeqRef.current += 1;
     };
   }, []);
 
   useEffect(() => {
+    if (cameraOpen && videoRef.current && streamRef.current) {
+      videoRef.current.srcObject = streamRef.current;
+    }
+  }, [cameraOpen, cameraFacing]);
+
+  useEffect(() => {
     editTranslitSeqRef.current += 1;
     subTranslitSeqRef.current += 1;
     editHiAutoRef.current = true;
     subHiAutoRef.current = true;
+    stopCameraStream();
+    setCameraOpen(false);
     setNoteVal(person?.note || "");
     setEditingNote(false);
     setAddMode(null);
@@ -139,9 +171,7 @@ export function Sheet({
 
   const canRemove = !children.length && !spouseId;
 
-  const handlePhotoUpload = async e => {
-    const input = e.target;
-    const file = input.files?.[0];
+  const processPhotoFile = async file => {
     if (!file) return;
     setPhotoMsg(t("photoProcessing"));
     let guardTimer = null;
@@ -166,8 +196,83 @@ export function Sheet({
       }
     } finally {
       if (guardTimer !== null) clearTimeout(guardTimer);
-      input.value = "";
     }
+  };
+
+  const handlePhotoUpload = async e => {
+    const input = e.target;
+    const file = input.files?.[0];
+    if (!file) return;
+    await processPhotoFile(file);
+    input.value = "";
+  };
+
+  const openCamera = async (facing = cameraFacing) => {
+    setPhotoMsg("");
+    if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
+      cameraInputRef.current?.click();
+      return;
+    }
+    stopCameraStream();
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: facing, width: { ideal: 640 }, height: { ideal: 640 } },
+        audio: false
+      });
+      if (!mountedRef.current) {
+        stream.getTracks().forEach(track => track.stop());
+        return;
+      }
+      streamRef.current = stream;
+      setCameraFacing(facing);
+      setCameraOpen(true);
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+      }
+    } catch {
+      if (mountedRef.current) {
+        setCameraOpen(false);
+        setPhotoMsg(t("cameraError"));
+      }
+    }
+  };
+
+  const captureCameraFrame = () => {
+    const video = videoRef.current;
+    if (!video || !video.videoWidth || !video.videoHeight) return;
+    const size = 512;
+    const canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const vw = video.videoWidth;
+    const vh = video.videoHeight;
+    const crop = Math.min(vw, vh);
+    const sx = (vw - crop) / 2;
+    const sy = (vh - crop) / 2;
+    if (cameraFacing === "user") {
+      ctx.translate(size, 0);
+      ctx.scale(-1, 1);
+    }
+    ctx.drawImage(video, sx, sy, crop, crop, 0, 0, size, size);
+
+    stopCameraStream();
+    setCameraOpen(false);
+    canvas.toBlob(
+      blob => {
+        if (blob && mountedRef.current) {
+          const capturedFile =
+            typeof File === "function"
+              ? new File([blob], "camera-photo.jpg", { type: "image/jpeg" })
+              : blob;
+          processPhotoFile(capturedFile);
+        }
+      },
+      "image/jpeg",
+      0.92
+    );
   };
 
   const handleSubAdd = e => {
@@ -233,7 +338,14 @@ export function Sheet({
             padding: "14px"
           }}
         >
-          <Avatar photo={resolvedPhoto} label={t("photoOf", name)} text={initials} big gender={person.g} />
+          <Avatar
+            photo={resolvedPhoto}
+            label={t("photoOf", name)}
+            text={initials}
+            big
+            gender={person.g}
+            late={Boolean(person.late)}
+          />
           <div style={{ flex: 1, minWidth: 0 }}>
             {isEditingDetails ? (
               <div style={{ display: "flex", flexDirection: "column", gap: "10px", width: "100%" }}>
@@ -484,38 +596,131 @@ export function Sheet({
           </button>
         </div>
 
-        {/* Photo Upload / Change / Remove */}
+        {/* Photo Upload / Camera Capture / Change / Remove */}
         {canEdit && (
-          <div className="row" style={{ marginBottom: "14px", gap: "8px" }}>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*,.heic,.heif"
-              style={{ display: "none" }}
-              onChange={handlePhotoUpload}
-            />
-            <button
-              type="button"
-              className="btn ghost"
-              style={{ fontSize: "12px", height: "32px", padding: "0 10px" }}
-              onClick={() => fileInputRef.current?.click()}
-            >
-              {photo ? t("change") : t("add")}
-            </button>
-            {photo && (
+          <div style={{ marginBottom: "14px" }}>
+            <div className="row" style={{ gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*,.heic,.heif"
+                style={{ display: "none" }}
+                onChange={handlePhotoUpload}
+              />
+              <input
+                ref={cameraInputRef}
+                type="file"
+                accept="image/*"
+                capture="user"
+                style={{ display: "none" }}
+                onChange={handlePhotoUpload}
+              />
               <button
                 type="button"
                 className="btn ghost"
                 style={{ fontSize: "12px", height: "32px", padding: "0 10px" }}
-                onClick={() => {
-                  setPhoto(person.id, null);
-                  setPhotoMsg("");
+                onClick={() => fileInputRef.current?.click()}
+              >
+                {photo ? t("change") : t("add")}
+              </button>
+              <button
+                type="button"
+                className="btn ghost"
+                style={{
+                  fontSize: "12px",
+                  height: "32px",
+                  padding: "0 10px",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "5px"
+                }}
+                onClick={() => openCamera(cameraFacing)}
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                  <circle cx="12" cy="13" r="4" />
+                </svg>
+                {t("takePhoto")}
+              </button>
+              {photo && (
+                <button
+                  type="button"
+                  className="btn ghost"
+                  style={{ fontSize: "12px", height: "32px", padding: "0 10px" }}
+                  onClick={() => {
+                    setPhoto(person.id, null);
+                    setPhotoMsg("");
+                  }}
+                >
+                  {t("removePhoto")}
+                </button>
+              )}
+              {photoMsg && <span className="muted" style={{ fontSize: "12px" }}>{photoMsg}</span>}
+            </div>
+
+            {cameraOpen && (
+              <div
+                style={{
+                  marginTop: "10px",
+                  padding: "12px",
+                  borderRadius: "14px",
+                  border: "1px solid var(--border, #e5e7eb)",
+                  background: "var(--surface-muted, rgba(0, 0, 0, 0.03))",
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  gap: "10px"
                 }}
               >
-                {t("removePhoto")}
-              </button>
+                <span style={{ fontSize: "12px", fontWeight: 600 }}>
+                  {t("cameraCaptureTitle")}
+                </span>
+                <video
+                  ref={videoRef}
+                  autoPlay
+                  playsInline
+                  muted
+                  style={{
+                    width: "160px",
+                    height: "160px",
+                    borderRadius: "50%",
+                    objectFit: "cover",
+                    background: "#111827",
+                    border: "2px solid var(--border, #d1d5db)",
+                    transform: cameraFacing === "user" ? "scaleX(-1)" : "none"
+                  }}
+                />
+                <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", justifyContent: "center" }}>
+                  <button
+                    type="button"
+                    className="btn"
+                    style={{ fontSize: "12px", height: "32px", padding: "0 14px" }}
+                    onClick={captureCameraFrame}
+                  >
+                    {t("captureBtn")}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn ghost"
+                    style={{ fontSize: "12px", height: "32px", padding: "0 10px" }}
+                    onClick={() => openCamera(cameraFacing === "user" ? "environment" : "user")}
+                  >
+                    {t("switchCameraBtn")}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn ghost"
+                    style={{ fontSize: "12px", height: "32px", padding: "0 10px" }}
+                    onClick={() => {
+                      stopCameraStream();
+                      setCameraOpen(false);
+                    }}
+                  >
+                    {t("cancel")}
+                  </button>
+                </div>
+              </div>
             )}
-            {photoMsg && <span className="muted" style={{ fontSize: "12px" }}>{photoMsg}</span>}
           </div>
         )}
 

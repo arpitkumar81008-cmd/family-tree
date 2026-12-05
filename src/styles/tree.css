@@ -308,6 +308,30 @@
   object-position: center 20%;
 }
 
+.av-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.av-garland {
+  position: absolute;
+  inset: -6px;
+  width: calc(100% + 12px);
+  height: calc(100% + 12px);
+  pointer-events: none;
+  z-index: 2;
+  overflow: visible;
+}
+
+.av-wrap.big .av-garland {
+  inset: -8px;
+  width: calc(100% + 16px);
+  height: calc(100% + 16px);
+}
+
 .av.big {
   width: 72px;
   height: 72px;

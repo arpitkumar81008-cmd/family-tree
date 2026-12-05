@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vanshvriksha-static-v19';
+const CACHE_NAME = 'vanshvriksha-static-v20';
 
 const PRECACHE_URLS = [
   '/',

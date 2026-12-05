@@ -341,6 +341,11 @@ export const en = {
   memberUpdatedMsg: "Member access updated!",
   memberRevokedMsg: "Access revoked.",
   shareCodeMinLenError: "Access code must be at least 6 characters (letters, numbers, - or _).",
-  codeAttachedBadge: "Valid code"
+  codeAttachedBadge: "Valid code",
+  takePhoto: "Take photo",
+  cameraCaptureTitle: "Take a Photo",
+  captureBtn: "Capture",
+  switchCameraBtn: "Flip",
+  cameraError: "Could not access camera. Try uploading a photo instead."
 };
 export default en;

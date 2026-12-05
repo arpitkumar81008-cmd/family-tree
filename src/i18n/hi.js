@@ -341,6 +341,11 @@ export const hi = {
   memberUpdatedMsg: "सदस्य की पहुँच अपडेट हो गई!",
   memberRevokedMsg: "पहुँच हटा दी गई।",
   shareCodeMinLenError: "एक्सेस कोड कम से कम 6 अक्षरों का होना चाहिए (अक्षर, अंक, - या _)!",
-  codeAttachedBadge: "कोड संलग्न"
+  codeAttachedBadge: "कोड संलग्न",
+  takePhoto: "फोटो खींचें",
+  cameraCaptureTitle: "फोटो खींचें",
+  captureBtn: "कैप्चर करें",
+  switchCameraBtn: "कैमरा बदलें",
+  cameraError: "कैमरा शुरू नहीं हो सका। कृपया फ़ाइल से फोटो अपलोड करें।"
 };
 export default hi;

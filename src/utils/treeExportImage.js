@@ -480,6 +480,35 @@ export async function renderTreeToCanvas(
     ctx.stroke();
     ctx.restore();
 
+    // Traditional marigold & rose garland around late members
+    if (person?.late) {
+      ctx.save();
+      const garlandRadius = avRadius + 2.5;
+      ctx.beginPath();
+      ctx.arc(avCx, avCy, garlandRadius, 0.1 * Math.PI, 0.9 * Math.PI);
+      ctx.strokeStyle = '#4D7C4F';
+      ctx.lineWidth = 1.8;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      const beadCount = 11;
+      const colors = ['#F59E0B', '#E15241', '#FBBF24', '#FEF3C7', '#F59E0B', '#E15241', '#F59E0B', '#FEF3C7', '#FBBF24', '#E15241', '#F59E0B'];
+      for (let i = 0; i < beadCount; i += 1) {
+        const theta = (0.1 + (0.8 * i) / (beadCount - 1)) * Math.PI;
+        const bx = avCx + Math.cos(theta) * garlandRadius;
+        const by = avCy + Math.sin(theta) * garlandRadius;
+        const br = i === 5 ? 2.6 : i % 2 === 0 ? 2.1 : 1.75;
+        ctx.beginPath();
+        ctx.arc(bx, by, br, 0, Math.PI * 2);
+        ctx.fillStyle = colors[i % colors.length];
+        ctx.fill();
+        ctx.strokeStyle = '#9A3412';
+        ctx.lineWidth = 0.4;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     // Names (Primary + secondary Hindi/English if available)
     const maxTextW = CARD_W - 12;
     let textY = y + 65;
