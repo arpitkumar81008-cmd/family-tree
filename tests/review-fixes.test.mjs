@@ -615,7 +615,8 @@ test('Audit fixes: cross-device deletion non-resurrection, undo tombstone cleanu
 test('SEO & Post-Launch readiness: robots.txt, sitemap.xml, OG cover, GA4 init, and JSON-LD', () => {
   const robots = readFileSync(resolve(process.cwd(), 'public/robots.txt'), 'utf8');
   assert.match(robots, /Sitemap:\s*https:\/\/vanshvriksha\.web\.app\/sitemap\.xml/);
-  assert.match(robots, /Disallow:\s*\/\*code=/);
+  assert.match(robots, /Allow:\s*\//);
+  assert.doesNotMatch(robots, /Disallow:\s*\/\*code=/, 'Allow crawlers to read noindex meta tag on private/shared URLs');
 
   const sitemap = readFileSync(resolve(process.cwd(), 'public/sitemap.xml'), 'utf8');
   assert.match(sitemap, /<loc>https:\/\/vanshvriksha\.web\.app\/<\/loc>/);

@@ -774,9 +774,15 @@ textarea:focus-visible {
     transform var(--dur-instant) var(--ease-apple-spring);
 }
 
-.zbtn:hover:not(:disabled) {
+.zbtn:hover:not(:disabled):not([aria-pressed="true"]):not(.active) {
   background: var(--surface-elevated);
   border-color: var(--line-strong);
+}
+
+.zbtn[aria-pressed="true"]:hover:not(:disabled),
+.zbtn.active:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 86%, var(--surface));
+  color: var(--surface);
 }
 
 .zbtn:active:not(:disabled) {

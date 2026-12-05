@@ -1,9 +1,7 @@
 # VanshVriksha — Crawl directives for search engines
+# Crawlers are allowed to fetch the app shell so they can read the fail-closed
+# <meta name="robots" content="noindex, nofollow"> directive on private/shared/admin URLs.
 User-agent: *
 Allow: /
-Disallow: /*code=
-Disallow: /*approve=
-Disallow: /*tree=
-Disallow: /*admin=
 
 Sitemap: https://vanshvriksha.web.app/sitemap.xml

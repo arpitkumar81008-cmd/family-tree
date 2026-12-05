@@ -231,8 +231,16 @@ export function App() {
           : `The Verma Family Lineage — ${brand}`;
     }
 
-    const isPrivateOrShared = Boolean(
-      activeTreeId && (activeTreeMeta?.isPublic === false || (typeof window !== "undefined" && /[?&](code|approve)=/i.test(window.location.search)))
+    const hasRestrictedParam =
+      typeof window !== "undefined" && /[?&](code|approve|admin)=/i.test(window.location.search);
+    const isConfirmedPublicCustomTree = Boolean(
+      activeTreeId &&
+        activeTreeMeta &&
+        activeTreeMeta.id === activeTreeId &&
+        activeTreeMeta.isPublic === true
+    );
+    const shouldNoIndex = Boolean(
+      hasRestrictedParam || (activeTreeId && !isConfirmedPublicCustomTree)
     );
     let robotsMeta = document.querySelector('meta[name="robots"]');
     if (!robotsMeta) {
@@ -242,9 +250,9 @@ export function App() {
     }
     robotsMeta.setAttribute(
       "content",
-      isPrivateOrShared ? "noindex, nofollow" : "index, follow, max-image-preview:large, max-snippet:-1"
+      shouldNoIndex ? "noindex, nofollow" : "index, follow, max-image-preview:large, max-snippet:-1"
     );
-  }, [currentView, activeTreeId, activeTreeMeta?.title, activeTreeMeta?.isPublic, treeState.lang]);
+  }, [currentView, activeTreeId, activeTreeMeta, treeState.lang]);
 
   // Record a page view once per browser session for aggregate analytics
   useEffect(() => {

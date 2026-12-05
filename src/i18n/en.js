@@ -142,7 +142,7 @@ export const en = {
   feat2Title: "40+ Indian kinship terms",
   feat2Body: "Trace exact blood and marital ties between any two relatives — from Chacha and Bua to Mama and Mausi.",
   feat3Title: "Naturally bilingual",
-  feat3Body: "Type a name or hometown in English and watch Devanagari Hindi appear alongside it in real time.",
+  feat3Body: "Type a member's name in English and watch Devanagari Hindi appear alongside it in real time.",
   feat4Title: "Private by default",
   feat4Body: "Keep your family tree safely synced in the cloud, invite relatives by Access Code, and export crisp posters.",
   spotlightEyebrow: "Spatial lineage engine",
