@@ -402,60 +402,156 @@ export function LandingPage({
   return (
     <div className="landing" ref={rootRef}>
       <section className="hero reveal-parent" tabIndex={0}>
-        <p className="eyebrow">{translate('landEyebrow')}</p>
-        <h1 className="hero-title">{translate('landTitle')}</h1>
-        <p className="hero-lede">{translate('landLede')}</p>
-        <div className="hero-cta">
-          {hasPrivateTree ? (
-            <>
+        <div className="hero-copy">
+          <p className="eyebrow">{translate('landEyebrow')}</p>
+          <h1 className="hero-title">{translate('landTitle')}</h1>
+          <p className="hero-lede">{translate('landLede')}</p>
+          <div className="hero-cta">
+            {hasPrivateTree ? (
+              <>
+                <button
+                  type="button"
+                  className="btn btn-lg land-cta-primary"
+                  onClick={onNavigateMyTree || onCreate}
+                >
+                  {tr('navMyTree', lang === 'hi' ? 'मेरा निजी वृक्ष' : 'My Private Tree')} →
+                </button>
+                <button
+                  type="button"
+                  className="btn ghost btn-lg land-cta-create"
+                  onClick={onCreate}
+                >
+                  {tr('manageTreesBtn', lang === 'hi' ? 'वृक्ष प्रबंधन' : 'Manage Trees')}
+                </button>
+              </>
+            ) : (
+              <>
+                <button type="button" className="btn btn-lg land-cta-primary" onClick={onExplore}>
+                  {translate('landCtaExplore')}
+                </button>
+                <button type="button" className="btn ghost btn-lg land-cta-create" onClick={onCreate}>
+                  {tr('navCreatePrivateCta', lang === 'hi' ? 'अपना वृक्ष बनाएँ' : 'Build your own tree')}
+                </button>
+              </>
+            )}
+          </div>
+          <div className="hero-sub-links">
+            {onJoinWithCode && (
               <button
                 type="button"
-                className="btn btn-lg land-cta-primary"
-                onClick={onNavigateMyTree || onCreate}
+                className="hero-inline-link land-cta-join"
+                onClick={onJoinWithCode}
               >
-                {tr('navMyTree', lang === 'hi' ? 'मेरा निजी वृक्ष' : 'My Private Tree')} →
+                {tr('joinWithCodeBtn', lang === 'hi' ? 'कोड से जुड़ें' : 'Join with Code')}
               </button>
-              <button
-                type="button"
-                className="btn ghost btn-lg land-cta-create"
-                onClick={onCreate}
-              >
-                {tr('manageTreesBtn', lang === 'hi' ? 'वृक्ष प्रबंधन' : 'Manage Trees')}
-              </button>
-            </>
-          ) : (
-            <>
-              <button type="button" className="btn btn-lg land-cta-primary" onClick={onExplore}>
-                {translate('landCtaExplore')}
-              </button>
-              <button type="button" className="btn ghost btn-lg land-cta-create" onClick={onCreate}>
-                {tr('navCreatePrivateCta', lang === 'hi' ? 'अपना वृक्ष बनाएँ' : 'Build your own tree')}
-              </button>
-            </>
-          )}
-        </div>
-        <div className="hero-sub-links">
-          {onJoinWithCode && (
-            <button
-              type="button"
-              className="hero-inline-link land-cta-join"
-              onClick={onJoinWithCode}
+            )}
+            <a
+              href="#product-demo-video"
+              className="hero-inline-link land-cta-tutorial"
+              onClick={handleScrollToTutorials}
             >
-              {tr('joinWithCodeBtn', lang === 'hi' ? 'कोड से जुड़ें' : 'Join with Code')}
-            </button>
-          )}
-          <a
-            href="#product-demo-video"
-            className="hero-inline-link land-cta-tutorial"
-            onClick={handleScrollToTutorials}
-          >
-            <IconPlay size={13} />{' '}
-            {lang === 'hi' ? '60 सेकंड का वीडियो गाइड देखें' : 'Watch 60s walkthrough'}
-          </a>
+              <IconPlay size={13} />{' '}
+              {lang === 'hi' ? '60 सेकंड का वीडियो गाइड देखें' : 'Watch 60s walkthrough'}
+            </a>
+          </div>
         </div>
+
+        <aside className="hero-specimen" aria-hidden="true">
+          <div className="specimen-card">
+            <div className="specimen-head">
+              <span className="specimen-archive">
+                {tr('heroSpecimenArchive', lang === 'hi' ? 'वंशावली नमूना' : 'Archival Lineage')}
+              </span>
+              <span className="specimen-title">
+                {tr(
+                  'heroSpecimenTitle',
+                  lang === 'hi' ? 'वर्मा परिवार वंश · 5 पीढ़ियाँ' : 'Verma Family Chronicle · 5 Generations'
+                )}
+              </span>
+            </div>
+
+            <div className="specimen-diagram">
+              <svg
+                className="specimen-lines"
+                viewBox="0 0 320 186"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                {/* Gen 1 couple bridge */}
+                <line x1="120" y1="30" x2="200" y2="30" className="specimen-stroke-accent" />
+                <line x1="160" y1="30" x2="160" y2="62" className="specimen-stroke-main" />
+                <line x1="108" y1="62" x2="212" y2="62" className="specimen-stroke-main" />
+                <line x1="108" y1="62" x2="108" y2="76" className="specimen-stroke-main" />
+                <line x1="212" y1="62" x2="212" y2="76" className="specimen-stroke-muted" />
+
+                {/* Gen 2 to Gen 3 */}
+                <line x1="108" y1="106" x2="108" y2="128" className="specimen-stroke-main" />
+                <line x1="72" y1="128" x2="144" y2="128" className="specimen-stroke-main" />
+                <line x1="72" y1="128" x2="72" y2="142" className="specimen-stroke-main" />
+                <line x1="144" y1="128" x2="144" y2="142" className="specimen-stroke-main" />
+              </svg>
+
+              <div className="specimen-row specimen-row-gen1">
+                <div className="specimen-node is-root">
+                  <span className="specimen-monogram">{lang === 'hi' ? 'रा' : 'R'}</span>
+                  <span className="specimen-name">
+                    {tr('heroSpecimenGen1A', lang === 'hi' ? 'राघव' : 'Raghav')}
+                  </span>
+                </div>
+                <div className="specimen-node is-root">
+                  <span className="specimen-monogram is-warm">{lang === 'hi' ? 'क' : 'K'}</span>
+                  <span className="specimen-name">
+                    {tr('heroSpecimenGen1B', lang === 'hi' ? 'कमला' : 'Kamla')}
+                  </span>
+                </div>
+              </div>
+
+              <div className="specimen-row specimen-row-gen2">
+                <div className="specimen-node is-focus">
+                  <span className="specimen-monogram">{lang === 'hi' ? 'वि' : 'V'}</span>
+                  <span className="specimen-name">
+                    {tr('heroSpecimenGen2A', lang === 'hi' ? 'विक्रम' : 'Vikram')}
+                  </span>
+                </div>
+                <div className="specimen-node is-subtle">
+                  <span className="specimen-monogram is-warm">{lang === 'hi' ? 'मी' : 'M'}</span>
+                  <span className="specimen-name">
+                    {tr('heroSpecimenGen2B', lang === 'hi' ? 'मीरा' : 'Meera')}
+                  </span>
+                </div>
+              </div>
+
+              <div className="specimen-row specimen-row-gen3">
+                <div className="specimen-node">
+                  <span className="specimen-monogram">{lang === 'hi' ? 'आ' : 'A'}</span>
+                  <span className="specimen-name">
+                    {tr('heroSpecimenGen3A', lang === 'hi' ? 'आरव' : 'Aarav')}
+                  </span>
+                </div>
+                <div className="specimen-node">
+                  <span className="specimen-monogram is-warm">{lang === 'hi' ? 'अ' : 'A'}</span>
+                  <span className="specimen-name">
+                    {tr('heroSpecimenGen3B', lang === 'hi' ? 'अनन्या' : 'Ananya')}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="specimen-foot">
+              <span>
+                {tr(
+                  'heroSpecimenCaption',
+                  lang === 'hi'
+                    ? 'दादा · पिताजी · पुत्र — 40+ सटीक भारतीय रिश्ते'
+                    : 'Dada · Pitaji · Putra — 40+ Indian kinship ties'
+                )}
+              </span>
+            </div>
+          </div>
+        </aside>
       </section>
 
-      {/* Embedded Product Demo Walkthrough Video (UI/UX Pro Max: Product Demo + Features pattern) */}
+      {/* Embedded Product Demo Walkthrough Video */}
       <section
         id="product-demo-video"
         className="demo-video-section reveal-on-scroll"
@@ -478,14 +574,6 @@ export function LandingPage({
         </div>
 
         <div className="demo-video-frame">
-          <div className="demo-video-chrome" aria-hidden="true">
-            <span className="demo-dot demo-dot-red" />
-            <span className="demo-dot demo-dot-amber" />
-            <span className="demo-dot demo-dot-green" />
-            <span className="demo-video-chrome-label">
-              {lang === 'hi' ? 'वंशवृक्ष · इंटरैक्टिव डेमो' : 'VanshVriksha · Interactive Walkthrough'}
-            </span>
-          </div>
           <video
             className="demo-video-player"
             controls
@@ -505,14 +593,15 @@ export function LandingPage({
           </video>
         </div>
 
-        <div className="demo-video-chapters" aria-label={lang === 'hi' ? 'वीडियो में शामिल विषय' : 'Walkthrough highlights'}>
+        <div className="demo-video-highlights" aria-label={lang === 'hi' ? 'वीडियो में शामिल विषय' : 'Walkthrough highlights'}>
           {(lang === 'hi'
             ? ['5-पीढ़ी कैनवास', 'सदस्य जोड़ें', 'रिश्ता खोजक', 'जन्मदिन व वर्षगाँठ', 'परिवार कोड साझाकरण', 'English · हिन्दी']
             : ['5-Gen Canvas', 'Add Relatives', 'Kinship Solver', 'Birthdays & Anniversaries', 'Family Access Code', 'English · हिन्दी']
-          ).map(label => (
-            <span key={label} className="demo-chapter-pill">
-              {label}
-            </span>
+          ).map((label, idx) => (
+            <React.Fragment key={label}>
+              {idx > 0 && <span className="demo-highlight-sep" aria-hidden="true">·</span>}
+              <span className="demo-highlight-item">{label}</span>
+            </React.Fragment>
           ))}
         </div>
       </section>
@@ -542,10 +631,9 @@ export function LandingPage({
             >
               <div className="fac-media">
                 <img src={image} alt={alt} loading="lazy" decoding="async" />
-                <span className="fac-index feature-num" aria-hidden="true">{num}</span>
-                <span className="fac-tag">{tag}</span>
               </div>
               <div className="fac-body">
+                <span className="fac-kicker">{tag}</span>
                 <h3>{title}</h3>
                 <p className="fac-desc">{body}</p>
               </div>

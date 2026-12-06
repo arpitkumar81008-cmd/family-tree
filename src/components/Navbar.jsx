@@ -457,7 +457,7 @@ export function Navbar({
             className="btn nav-action-btn nav-create-private-cta"
             onClick={handleCreatePrivateClick}
           >
-            {tr('navCreatePrivateCta', lang === 'hi' ? 'अपना वृक्ष बनाएँ' : 'Build your own tree')}
+            {tr('createPrivateTreeCtaShort', lang === 'hi' ? 'वृक्ष बनाएँ' : 'Create Tree')}
           </button>
         )}
         {hasPrivateTree === true && (
@@ -529,8 +529,8 @@ export function Navbar({
           <svg
             className="github-icon"
             viewBox="0 0 24 24"
-            width="26"
-            height="26"
+            width="16"
+            height="16"
             fill="currentColor"
             aria-hidden="true"
           >

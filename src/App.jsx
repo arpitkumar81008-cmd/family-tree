@@ -24,6 +24,7 @@ import { dedup } from './utils/deduplication.js';
 import { transliterateToHindi } from './i18n/translit.js';
 
 import Navbar from './components/Navbar.jsx';
+import HeirloomBackdrop from './components/HeirloomBackdrop.jsx';
 import LandingPage from './components/LandingPage.jsx';
 import Breadcrumbs from './components/Breadcrumbs.jsx';
 import MobileBottomNav from './components/MobileBottomNav.jsx';
@@ -1683,6 +1684,7 @@ export function App() {
 
   return (
     <>
+      <HeirloomBackdrop />
       <a href="#main-content" className="skip-link">
         {treeState.lang === "hi" ? "मुख्य सामग्री पर जाएँ" : "Skip to main content"}
       </a>

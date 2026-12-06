@@ -346,6 +346,15 @@ export const hi = {
   cameraCaptureTitle: "फोटो खींचें",
   captureBtn: "कैप्चर करें",
   switchCameraBtn: "कैमरा बदलें",
-  cameraError: "कैमरा शुरू नहीं हो सका। कृपया फ़ाइल से फोटो अपलोड करें।"
+  cameraError: "कैमरा शुरू नहीं हो सका। कृपया फ़ाइल से फोटो अपलोड करें।",
+  heroSpecimenTitle: "वर्मा परिवार वंश · 5 पीढ़ियाँ",
+  heroSpecimenArchive: "वंशावली नमूना",
+  heroSpecimenGen1A: "राघव",
+  heroSpecimenGen1B: "कमला",
+  heroSpecimenGen2A: "विक्रम",
+  heroSpecimenGen2B: "मीरा",
+  heroSpecimenGen3A: "आरव",
+  heroSpecimenGen3B: "अनन्या",
+  heroSpecimenCaption: "दादा · पिताजी · पुत्र — 40+ सटीक भारतीय रिश्ते"
 };
 export default hi;

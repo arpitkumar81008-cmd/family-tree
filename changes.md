@@ -4,6 +4,33 @@ All notable UI, UX, and feature updates to **VanshVriksha** (`family-tree`).
 
 ---
 
+## 2026-12-06 — Editorial Heirloom Redesign, Animated Backdrop & Google One Tap Fix
+
+### 1. Google One Tap White Border Fix (`src/styles/tokens.css`, `src/services/googleOneTap.js`)
+- Explicitly declared `color-scheme: light` on `:root` and `:root[data-theme="light"]`, matching `color-scheme: dark` on `:root[data-theme="dark"]` and `@media (prefers-color-scheme: dark)`.
+- Added cross-origin iframe isolation rules for `#credential_picker_container`, `#credential_picker_iframe`, and `iframe[src*="accounts.google.com"]` (`background: transparent !important`, `border: 0 !important`, `box-shadow: none !important`, `color-scheme: light !important`) to eliminate the Chromium/Brave dark-mode opaque white border around Google's light-rendered GIS card.
+- Added `enforceOneTapTransparency()` and a reentrancy-safe `MutationObserver` in [src/services/googleOneTap.js](src/services/googleOneTap.js) (cleaned up in `cancelGoogleOneTap()`) to assert transparent background and `color-scheme: light` immediately when GIS injects or updates the One Tap DOM, plus pointer-events isolation and leftover `#credential_picker_container` cleanup when One Tap is not displayed, skipped, or dismissed so top-right navbar controls are never occluded.
+- Refined dark-mode `--glass-thick` opacity (`0.97`) in [src/styles/tokens.css](src/styles/tokens.css) so `.settings-popover` remains crisp and legible over high-contrast hero content.
+
+### 2. Subtle Organic Animated Heirloom Backdrop (`src/components/HeirloomBackdrop.jsx`, `src/styles/backdrop.css`, `src/main.jsx`, `src/App.jsx`)
+- Added a fixed, GPU-composited (`transform`/`opacity` only, `contain: strict`, `z-index: -1`) archival backdrop across the website with slow-drifting warm champagne-gold & muted garnet ambient light fields, static fine paper/linen `feTurbulence` grain, and a subtle drifting concentric lineage hairline motif.
+- Tuned separately for Light (warm heirloom ivory `#f8f5ef`) and Dark (deep espresso obsidian `#110f0e`) modes without interfering with `.treewrap`'s opaque surface and fixed Tree of Life watermark (`--tree-watermark-url`).
+- Honors `@media (prefers-reduced-motion: reduce)` and `:root[data-motion="reduce"]` by freezing animations, and hides decorative backdrop layers under `:root[data-contrast="high"]`.
+
+### 3. Editorial Typography, Warm Heirloom Palette & Split-Hero (`index.html`, `src/styles/tokens.css`, `src/components/LandingPage.jsx`, `src/styles/landing.css`)
+- **Typography & Palette:** Updated `--display` to `Fraunces` + `Tiro Devanagari Hindi` + `Georgia, serif` at refined weights (`500`–`550` instead of heavy `700`), paired with `Familjen Grotesk` + `Hind`, and warm archival ivory/espresso surface & garnet-crimson `--accent` / `--accent-fill` tokens (ensuring WCAG 2.1 AA contrast for white text on solid crimson controls in dark mode, removing hardcoded `#e12b4a` neon overrides).
+- **Balanced Split-Hero:** Replaced the single-column empty-right-void hero with a 2-column desktop split-hero (`1.12fr / 0.88fr`, collapsing cleanly on mobile and `[data-viewport="mobile"]`) featuring an editorial hairline `.eyebrow` on the left and a calm, tactile **Archival Lineage Specimen Card** (3-generation SVG/HTML diagram for the Verma Family Chronicle) on the right.
+
+### 4. Architectural Buttons, Gallery Video Frame, Clean Feature Art & Calm Navbar (`src/components/Navbar.jsx`, `src/components/LandingPage.jsx`, `src/styles/components.css`, `src/styles/landing.css`)
+- **Architectural Button System:** Replaced pill-shaped (`9999px`) buttons, tabs, and badges with tailored `8px`/`10px` (`--radius-xs` / `--radius-sm`) architectural corners, crisp `1px` borders, and neutral archival elevation (removing colored neon glow shadows).
+- **Navbar Declutter & CTA Deduplication:** Updated `#nav-btn-create-private` to render the concise `Create Tree` / `वृक्ष बनाएँ` label with quiet secondary hairline styling (eliminating duplicate `"Build your own tree"` competition above the fold) and styled `.nav-github-link` as an understated `16px` borderless icon while preserving every required test selector and collapsible-scroll contract.
+- **Gallery Video Frame & Unobstructed Artwork:** Removed macOS traffic-light dots (`.demo-video-chrome`) from `#product-demo-video` in favor of a matte gallery frame and middot-separated highlights, and removed `01`–`04` / category pill overlays stamped over botanical feature illustrations (`.fac-media`), moving the editorial kicker cleanly into `.fac-body`.
+
+### 5. Bilingual Parity (`src/i18n/en.js`, `src/i18n/hi.js`)
+- Added matching English and authentic Devanagari Hindi keys for the hero archival lineage specimen card (`heroSpecimenTitle`, `heroSpecimenArchive`, `heroSpecimenGen1A`–`Gen3B`, `heroSpecimenCaption`), preserving 100% dictionary key parity.
+
+---
+
 ## 2026-12-06 — UI/UX Pro Max Overhaul, Fixed Tree Watermark & Embedded Walkthrough
 
 ### 1. Zoom- & Pan-Invariant Tree of Life Canvas Watermark

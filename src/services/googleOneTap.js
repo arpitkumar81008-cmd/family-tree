@@ -7,9 +7,128 @@ import { GOOGLE_ONE_TAP_CLIENT_ID, signInWithGoogleIdToken } from './firebase.js
 
 const GIS_SCRIPT_SRC = 'https://accounts.google.com/gsi/client';
 const DISMISS_KEY = 'vv_onetap_dismissed';
+const ONE_TAP_SELECTOR =
+  '#credential_picker_container, #credential_picker_iframe, iframe[src*="accounts.google.com"]';
 
 let gisLoadPromise = null;
 let initializedClientId = null;
+let oneTapObserver = null;
+let isEnforcingTransparency = false;
+
+function applyTransparentOneTapStyles(el) {
+  if (!el || !el.style) return;
+  el.style.setProperty('background', 'transparent', 'important');
+  el.style.setProperty('background-color', 'transparent', 'important');
+  el.style.setProperty('border', '0', 'important');
+  el.style.setProperty('box-shadow', 'none', 'important');
+  el.style.setProperty('color-scheme', 'light', 'important');
+
+  if (el.tagName && el.tagName.toUpperCase() === 'IFRAME') {
+    if (el.getAttribute('allowtransparency') !== 'true') {
+      el.setAttribute('allowtransparency', 'true');
+    }
+  }
+}
+
+/**
+ * Enforces transparent backing and matching color-scheme on GIS One Tap
+ * containers and cross-origin iframes so Chromium/Brave never paints an
+ * opaque white rectangle in dark mode.
+ *
+ * @param {ParentNode} [root]
+ */
+export function enforceOneTapTransparency(root = typeof document !== 'undefined' ? document : null) {
+  if (!root || typeof root.querySelectorAll !== 'function') return;
+
+  const prevFlag = isEnforcingTransparency;
+  isEnforcingTransparency = true;
+  try {
+    const nodes = root.querySelectorAll(ONE_TAP_SELECTOR);
+    for (let i = 0; i < nodes.length; i += 1) {
+      const node = nodes[i];
+      applyTransparentOneTapStyles(node);
+      if (node.id === 'credential_picker_container' && typeof node.querySelectorAll === 'function') {
+        const nestedIframes = node.querySelectorAll('iframe');
+        for (let j = 0; j < nestedIframes.length; j += 1) {
+          applyTransparentOneTapStyles(nestedIframes[j]);
+        }
+      }
+    }
+  } finally {
+    isEnforcingTransparency = prevFlag;
+  }
+}
+
+function isOneTapRelatedElement(node) {
+  if (!node || node.nodeType !== 1) return false;
+  if (typeof node.matches === 'function' && node.matches(ONE_TAP_SELECTOR)) {
+    return true;
+  }
+  if (node.tagName && node.tagName.toUpperCase() === 'IFRAME' && node.closest?.('#credential_picker_container')) {
+    return true;
+  }
+  if (typeof node.querySelector === 'function' && node.querySelector(ONE_TAP_SELECTOR)) {
+    return true;
+  }
+  return false;
+}
+
+function startOneTapObserver() {
+  if (
+    typeof MutationObserver === 'undefined' ||
+    typeof document === 'undefined' ||
+    !document.body
+  ) {
+    return;
+  }
+  if (oneTapObserver) return;
+
+  oneTapObserver = new MutationObserver(mutations => {
+    if (isEnforcingTransparency) return;
+
+    let shouldEnforce = false;
+    for (let i = 0; i < mutations.length; i += 1) {
+      const mutation = mutations[i];
+      if (mutation.type === 'attributes') {
+        if (isOneTapRelatedElement(mutation.target)) {
+          shouldEnforce = true;
+          break;
+        }
+      } else if (mutation.type === 'childList') {
+        if (isOneTapRelatedElement(mutation.target)) {
+          shouldEnforce = true;
+          break;
+        }
+        const added = mutation.addedNodes;
+        for (let j = 0; j < added.length; j += 1) {
+          if (isOneTapRelatedElement(added[j])) {
+            shouldEnforce = true;
+            break;
+          }
+        }
+        if (shouldEnforce) break;
+      }
+    }
+
+    if (shouldEnforce) {
+      enforceOneTapTransparency(document);
+    }
+  });
+
+  oneTapObserver.observe(document.body, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['style', 'class']
+  });
+}
+
+function stopOneTapObserver() {
+  if (oneTapObserver) {
+    oneTapObserver.disconnect();
+    oneTapObserver = null;
+  }
+}
 
 function loadGisScript() {
   if (typeof window === 'undefined' || typeof document === 'undefined') {
@@ -76,12 +195,26 @@ export async function promptGoogleOneTap({ onSuccess, onError } = {}) {
     initializedClientId = GOOGLE_ONE_TAP_CLIENT_ID;
   }
 
+  enforceOneTapTransparency(document);
+  startOneTapObserver();
+
   try {
     gsiId.prompt(notification => {
+      enforceOneTapTransparency(document);
       if (notification?.isDismissedMoment?.()) {
         try {
           window.sessionStorage?.setItem(DISMISS_KEY, '1');
         } catch {}
+      }
+      if (
+        notification?.isNotDisplayed?.() ||
+        notification?.isSkippedMoment?.() ||
+        notification?.isDismissedMoment?.()
+      ) {
+        try {
+          document.getElementById('credential_picker_container')?.remove();
+        } catch {}
+        stopOneTapObserver();
       }
     });
   } catch {
@@ -93,6 +226,7 @@ export async function promptGoogleOneTap({ onSuccess, onError } = {}) {
  * Cancels any active Google One Tap prompt (e.g. after sign-in or when AuthModal opens).
  */
 export function cancelGoogleOneTap() {
+  stopOneTapObserver();
   if (typeof window === 'undefined') return;
   try {
     window.google?.accounts?.id?.cancel?.();

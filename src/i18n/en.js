@@ -346,6 +346,15 @@ export const en = {
   cameraCaptureTitle: "Take a Photo",
   captureBtn: "Capture",
   switchCameraBtn: "Flip",
-  cameraError: "Could not access camera. Try uploading a photo instead."
+  cameraError: "Could not access camera. Try uploading a photo instead.",
+  heroSpecimenTitle: "Verma Family Chronicle · 5 Generations",
+  heroSpecimenArchive: "Archival Lineage",
+  heroSpecimenGen1A: "Raghav",
+  heroSpecimenGen1B: "Kamla",
+  heroSpecimenGen2A: "Vikram",
+  heroSpecimenGen2B: "Meera",
+  heroSpecimenGen3A: "Aarav",
+  heroSpecimenGen3B: "Ananya",
+  heroSpecimenCaption: "Dada · Pitaji · Putra — 40+ Indian kinship ties"
 };
 export default en;
