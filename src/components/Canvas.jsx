@@ -3,6 +3,7 @@ import { animate, stagger } from 'motion';
 import { Card } from './Card.jsx';
 import CanvasDock from './CanvasDock.jsx';
 import SubTreesSidebar from './SubTreesSidebar.jsx';
+import { IconClose, IconFullscreen, IconSparkle, IconStar } from './Icons.jsx';
 import { calculateKinship } from '../utils/kinship.js';
 import { saveCanvasPan, saveCanvasZoom } from '../utils/storage.js';
 
@@ -1189,7 +1190,9 @@ export function Canvas({
           title={isFullscreen ? translate('fullscreenExit') : translate('fullscreenEnter')}
           onClick={handleToggleFullscreen}
         >
-          <span aria-hidden="true">{isFullscreen ? '✕' : '⛶'}</span>
+          <span aria-hidden="true">
+            {isFullscreen ? <IconClose size={14} /> : <IconFullscreen size={14} />}
+          </span>
           <span>{isFullscreen ? translate('fullscreenExitShort') : translate('fullscreenEnterShort')}</span>
         </button>
       </div>
@@ -1338,7 +1341,10 @@ export function Canvas({
                         <span aria-hidden="true">▾</span>
                       </button>
                       <span className="canvas-subtree-title">
-                        <span aria-hidden="true">{st.isMain ? '★' : '✦'}</span> {st.title}
+                        <span aria-hidden="true">
+                          {st.isMain ? <IconStar size={12} /> : <IconSparkle size={12} />}
+                        </span>{' '}
+                        {st.title}
                       </span>
                       <span className="canvas-subtree-count">{st.memberIds?.length || 0}</span>
                     </div>
@@ -1375,7 +1381,10 @@ export function Canvas({
                           <span aria-hidden="true">▸</span>
                         </button>
                         <span className="canvas-subtree-title">
-                          <span aria-hidden="true">{st.isMain ? '★' : '✦'}</span> {st.title}
+                          <span aria-hidden="true">
+                            {st.isMain ? <IconStar size={12} /> : <IconSparkle size={12} />}
+                          </span>{' '}
+                          {st.title}
                         </span>
                         <span className="canvas-subtree-count">{st.memberIds?.length || 0}</span>
                       </div>

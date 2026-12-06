@@ -1,6 +1,7 @@
 :root {
   color-scheme: light;
   box-sizing: border-box;
+  --tree-watermark-url: url('/images/tree-watermark-light.svg');
 
   /* =========================================================================
      TIER 1: PRIMITIVES (Apple HIG Neutral & Heritage Crimson Scale)
@@ -197,12 +198,14 @@
     --shadow-dock: 0 6px 20px rgba(0, 0, 0, 0.45), 0 16px 38px rgba(0, 0, 0, 0.50);
     --shadow-modal: 0 14px 36px rgba(0, 0, 0, 0.55), 0 32px 72px rgba(0, 0, 0, 0.65);
     --shadow-popover: 0 8px 24px rgba(0, 0, 0, 0.45), 0 20px 48px rgba(0, 0, 0, 0.55);
+    --tree-watermark-url: url('/images/tree-watermark-dark.svg');
 
     color-scheme: dark;
   }
 }
 
 :root[data-theme="dark"] {
+  --tree-watermark-url: url('/images/tree-watermark-dark.svg');
   --bg: #0b0c0e;
   --surface: #16181b;
   --surface-elevated: #22252a;

@@ -336,6 +336,13 @@ export function AddModal({
                 अ
               </button>
             </div>
+            {(isTranslating || (hiName && hiAutoRef.current)) && (
+              <p className="muted" style={{ margin: '4px 0 0', fontSize: '12px' }} aria-live="polite">
+                {isTranslating
+                  ? (lang === 'hi' ? 'हिन्दी में लिप्यंतरण हो रहा है…' : 'Auto-transliterating to Hindi…')
+                  : (lang === 'hi' ? 'स्वतः भरा गया — आप इसे संपादित कर सकते हैं।' : 'Auto-filled in Devanagari — edit anytime or click अ to refresh.')}
+              </p>
+            )}
           </div>
 
           {/* Gender */}

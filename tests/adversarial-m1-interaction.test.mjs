@@ -619,7 +619,7 @@ describe('Adversarial M1-2 Challenge: Interaction Protection & Focus Traps', () 
       assertElementExists(html, '.settings-popover');
       assertElementExists(html, '.settings-close');
       assert.ok(html.includes('English') && html.includes('हिन्दी'));
-      assert.ok(html.includes('💻') && html.includes('📱'));
+      assert.ok(html.includes('Laptop') && html.includes('Mobile') && html.includes('ui-icon'));
 
       // Simulate state engine while exploring options:
       const engine = new NavbarStateEngine({ initialScrollY: 150, isSettingsOpen: true });

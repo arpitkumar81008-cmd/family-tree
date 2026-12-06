@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { IconCalendar, IconClose, IconRedo, IconRelation, IconSettings, IconUndo } from './Icons.jsx';
 
 export function Toolbar({
   viewer = "",
@@ -108,7 +109,7 @@ export function Toolbar({
                 aria-label={lang === "hi" ? "मूल वंश वृक्ष पर लौटें" : "Reset to full family tree"}
                 onClick={() => setViewer?.("")}
               >
-                ✕ {lang === "hi" ? "मूल वृक्ष" : "Full Tree"}
+                <IconClose size={13} /> {lang === "hi" ? "मूल वृक्ष" : "Full Tree"}
               </button>
             )}
           </div>
@@ -165,7 +166,7 @@ export function Toolbar({
           </div>
         </div>
 
-        {/* Primary Quick Actions: + Add Member + Tools Toggle */}
+        {/* Primary Quick Actions: + Add Member + Find Relation + Milestones + Tools Toggle */}
         <div className="bar-quick-actions">
           {canEdit && (
             <button
@@ -176,6 +177,42 @@ export function Toolbar({
             >
               + <span className="btn-label-full">{translate("addMember")}</span>
               <span className="btn-label-short">{lang === 'hi' ? 'जोड़ें' : 'Add'}</span>
+            </button>
+          )}
+
+          {onOpenRelationSolver && (
+            <button
+              type="button"
+              className="zbtn toolbar-action-btn toolbar-relation-btn"
+              onClick={() => {
+                setIsToolsOpen(false);
+                onOpenRelationSolver();
+              }}
+              title={tr('findRelationBtn', lang === 'hi' ? 'रिश्ता खोजें' : 'Find Relation')}
+            >
+              <IconRelation size={14} />
+              <span className="btn-label-full">
+                {tr('findRelationBtn', lang === 'hi' ? 'रिश्ता खोजें' : 'Find Relation')}
+              </span>
+              <span className="btn-label-short">{lang === 'hi' ? 'रिश्ता' : 'Relation'}</span>
+            </button>
+          )}
+
+          {onOpenMilestones && (
+            <button
+              type="button"
+              className="zbtn toolbar-action-btn toolbar-milestones-btn"
+              onClick={() => {
+                setIsToolsOpen(false);
+                onOpenMilestones();
+              }}
+              title={tr('milestonesBtn', lang === 'hi' ? 'मील के पत्थर' : 'Milestones')}
+            >
+              <IconCalendar size={14} />
+              <span className="btn-label-full">
+                {tr('milestonesBtn', lang === 'hi' ? 'मील के पत्थर' : 'Milestones')}
+              </span>
+              <span className="btn-label-short">{lang === 'hi' ? 'तिथियाँ' : 'Dates'}</span>
             </button>
           )}
 
@@ -224,7 +261,7 @@ export function Toolbar({
               title={moreLabel}
               onClick={() => setIsToolsOpen(prev => !prev)}
             >
-              <span aria-hidden="true">⚙</span>
+              <IconSettings size={15} />
               <span className="toolbar-more-text">{lang === 'hi' ? 'टूल' : 'Tools'}</span>
               {viewer && <span className="toolbar-filter-dot" aria-hidden="true" />}
             </button>
@@ -263,7 +300,7 @@ export function Toolbar({
                   title={lang === "hi" ? "मूल वंश वृक्ष पर लौटें" : "Reset to full family tree"}
                   onClick={() => setViewer?.("")}
                 >
-                  ✕ {lang === "hi" ? "मूल वृक्ष" : "Full Tree"}
+                  <IconClose size={13} /> {lang === "hi" ? "मूल वृक्ष" : "Full Tree"}
                 </button>
               )}
             </div>
@@ -280,7 +317,7 @@ export function Toolbar({
                   title={tr('undoBtn', lang === 'hi' ? 'पूर्ववत करें' : 'Undo')}
                   aria-label={tr('undoBtn', lang === 'hi' ? 'पूर्ववत करें' : 'Undo')}
                 >
-                  ↶ {lang === 'hi' ? 'पूर्ववत' : 'Undo'}
+                  <IconUndo size={14} /> {lang === 'hi' ? 'पूर्ववत' : 'Undo'}
                 </button>
                 <button
                   type="button"
@@ -290,7 +327,7 @@ export function Toolbar({
                   title={tr('redoBtn', lang === 'hi' ? 'फिर से करें' : 'Redo')}
                   aria-label={tr('redoBtn', lang === 'hi' ? 'फिर से करें' : 'Redo')}
                 >
-                  ↷ {lang === 'hi' ? 'पुनः' : 'Redo'}
+                  <IconRedo size={14} /> {lang === 'hi' ? 'पुनः' : 'Redo'}
                 </button>
               </div>
             )}

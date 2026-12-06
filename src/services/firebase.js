@@ -8,6 +8,7 @@ import {
   getAuth,
   GoogleAuthProvider,
   signInWithPopup,
+  signInWithCredential,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   sendEmailVerification,
@@ -199,6 +200,28 @@ export function subscribeToAuth(callback) {
         : null
     );
   });
+}
+
+/**
+ * Public Google OAuth 2.0 Web Client ID used for Google One Tap (GIS / FedCM).
+ */
+export const GOOGLE_ONE_TAP_CLIENT_ID =
+  (typeof import.meta !== 'undefined' && import.meta.env?.VITE_GOOGLE_CLIENT_ID) ||
+  '377567252946-8oofp69vebjtis8e58idab54emb24upi.apps.googleusercontent.com';
+
+/**
+ * Signs into Firebase Auth using a Google Identity Services (One Tap) ID token.
+ *
+ * @param {string} idToken
+ * @returns {Promise<object>}
+ */
+export async function signInWithGoogleIdToken(idToken) {
+  const { auth } = getFirebaseClients();
+  if (!auth) throw new Error('FIREBASE_NOT_CONFIGURED');
+  if (!idToken) throw new Error('MISSING_GOOGLE_CREDENTIAL');
+  const credential = GoogleAuthProvider.credential(idToken);
+  const cred = await signInWithCredential(auth, credential);
+  return cred.user;
 }
 
 /**

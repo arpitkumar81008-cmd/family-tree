@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { IconSettings, IconLaptop, IconSmartphone } from './Icons.jsx';
 
 export function SettingsPopover({
   isOpen = false,
@@ -76,7 +77,7 @@ export function SettingsPopover({
     >
       <div className="settings-head">
         <div className="settings-head-title">
-          <span className="settings-head-icon" aria-hidden="true">⚙</span>
+          <span className="settings-head-icon" aria-hidden="true"><IconSettings size={16} /></span>
           <h3>{translate("settingsTitle")}</h3>
         </div>
         <button
@@ -136,7 +137,7 @@ export function SettingsPopover({
                 aria-pressed={viewportMode === "laptop"}
                 onClick={() => setViewportMode("laptop")}
               >
-                💻 {translate("viewLaptop")}
+                <IconLaptop size={14} /> {translate("viewLaptop")}
               </button>
               <button
                 type="button"
@@ -144,7 +145,7 @@ export function SettingsPopover({
                 aria-pressed={viewportMode === "mobile"}
                 onClick={() => setViewportMode("mobile")}
               >
-                📱 {translate("viewMobile")}
+                <IconSmartphone size={14} /> {translate("viewMobile")}
               </button>
             </div>
           </div>

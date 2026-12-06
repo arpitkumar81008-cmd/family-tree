@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <g opacity="0.058">
+    <!-- Canopy Outer Subtle Halo -->
+    <circle cx="256" cy="242" r="218" stroke="#2A1F1D" stroke-width="1.5" stroke-dasharray="4 8" opacity="0.45"/>
+
+    <!-- Ground Horizon Line -->
+    <path d="M58 340 H454" stroke="#2A1F1D" stroke-width="3.2" stroke-linecap="round"/>
+
+    <!-- Main Trunk & Spreading Boughs -->
+    <path d="M256 340 C256 292 246 254 218 222 C192 194 152 184 112 190" stroke="#2A1F1D" stroke-width="11" stroke-linecap="round"/>
+    <path d="M256 340 C256 292 266 254 294 222 C320 194 360 184 400 190" stroke="#2A1F1D" stroke-width="11" stroke-linecap="round"/>
+    <path d="M256 340 C252 280 236 226 196 176 C172 146 140 130 106 128" stroke="#2A1F1D" stroke-width="9.5" stroke-linecap="round"/>
+    <path d="M256 340 C260 280 276 226 316 176 C340 146 372 130 406 128" stroke="#2A1F1D" stroke-width="9.5" stroke-linecap="round"/>
+    <path d="M256 340 C256 266 250 198 228 134 C216 100 198 76 178 62" stroke="#2A1F1D" stroke-width="8" stroke-linecap="round"/>
+    <path d="M256 340 C256 266 262 198 284 134 C296 100 314 76 334 62" stroke="#2A1F1D" stroke-width="8" stroke-linecap="round"/>
+    <path d="M256 340 C256 250 256 168 256 64" stroke="#2A1F1D" stroke-width="9" stroke-linecap="round"/>
+
+    <!-- Secondary Twigs -->
+    <path d="M214 232 C178 228 140 242 96 262" stroke="#2A1F1D" stroke-width="5.5" stroke-linecap="round"/>
+    <path d="M298 232 C334 228 372 242 416 262" stroke="#2A1F1D" stroke-width="5.5" stroke-linecap="round"/>
+    <path d="M188 184 C148 164 118 164 78 184" stroke="#2A1F1D" stroke-width="5" stroke-linecap="round"/>
+    <path d="M324 184 C364 164 394 164 434 184" stroke="#2A1F1D" stroke-width="5" stroke-linecap="round"/>
+    <path d="M234 152 C210 124 182 104 144 96" stroke="#2A1F1D" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M278 152 C302 124 330 104 368 96" stroke="#2A1F1D" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M256 122 C238 96 226 78 214 54" stroke="#2A1F1D" stroke-width="4.2" stroke-linecap="round"/>
+    <path d="M256 122 C274 96 286 78 298 54" stroke="#2A1F1D" stroke-width="4.2" stroke-linecap="round"/>
+
+    <!-- Trunk Core Taper -->
+    <path d="M234 340 C244 300 244 260 236 228 L276 228 C268 260 268 300 278 340 Z" fill="#2A1F1D"/>
+
+    <!-- Deep Roots Network -->
+    <path d="M256 340 C246 376 220 404 180 426 C152 440 124 442 98 430" stroke="#2A1F1D" stroke-width="8" stroke-linecap="round"/>
+    <path d="M256 340 C266 376 292 404 332 426 C360 440 388 442 414 430" stroke="#2A1F1D" stroke-width="8" stroke-linecap="round"/>
+    <path d="M256 340 C240 374 206 388 154 388 C126 388 100 378 78 366" stroke="#2A1F1D" stroke-width="6" stroke-linecap="round"/>
+    <path d="M256 340 C272 374 306 388 358 388 C386 388 412 378 434 366" stroke="#2A1F1D" stroke-width="6" stroke-linecap="round"/>
+    <path d="M256 340 C252 384 238 424 210 462" stroke="#2A1F1D" stroke-width="6.5" stroke-linecap="round"/>
+    <path d="M256 340 C260 384 274 424 302 462" stroke="#2A1F1D" stroke-width="6.5" stroke-linecap="round"/>
+    <path d="M256 340 C256 392 256 436 256 474" stroke="#2A1F1D" stroke-width="6" stroke-linecap="round"/>
+    <path d="M222 396 C198 418 176 440 156 458" stroke="#2A1F1D" stroke-width="4" stroke-linecap="round"/>
+    <path d="M290 396 C314 418 336 440 356 458" stroke="#2A1F1D" stroke-width="4" stroke-linecap="round"/>
+    <path d="M188 378 C160 364 134 360 106 356" stroke="#2A1F1D" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M324 378 C352 364 378 360 406 356" stroke="#2A1F1D" stroke-width="3.5" stroke-linecap="round"/>
+
+    <!-- Botanical Leaf Canopy (Symmetrical Ring & Clusters) -->
+    <g fill="#1F4A2C">
+      <!-- Crown Top -->
+      <ellipse cx="256" cy="48" rx="7" ry="14"/>
+      <ellipse cx="232" cy="54" rx="6.5" ry="13" transform="rotate(-18 232 54)"/>
+      <ellipse cx="280" cy="54" rx="6.5" ry="13" transform="rotate(18 280 54)"/>
+      <ellipse cx="204" cy="64" rx="6.5" ry="13" transform="rotate(-30 204 64)"/>
+      <ellipse cx="308" cy="64" rx="6.5" ry="13" transform="rotate(30 308 64)"/>
+      <ellipse cx="176" cy="78" rx="6.5" ry="13" transform="rotate(-40 176 78)"/>
+      <ellipse cx="336" cy="78" rx="6.5" ry="13" transform="rotate(40 336 78)"/>
+      <!-- Upper Left & Right Arc -->
+      <ellipse cx="146" cy="96" rx="6.5" ry="13" transform="rotate(-50 146 96)"/>
+      <ellipse cx="366" cy="96" rx="6.5" ry="13" transform="rotate(50 366 96)"/>
+      <ellipse cx="118" cy="118" rx="6.5" ry="13" transform="rotate(-58 118 118)"/>
+      <ellipse cx="394" cy="118" rx="6.5" ry="13" transform="rotate(58 394 118)"/>
+      <ellipse cx="94" cy="146" rx="6.5" ry="13" transform="rotate(-65 94 146)"/>
+      <ellipse cx="418" cy="146" rx="6.5" ry="13" transform="rotate(65 418 146)"/>
+      <ellipse cx="76" cy="178" rx="6.5" ry="13" transform="rotate(-74 76 178)"/>
+      <ellipse cx="436" cy="178" rx="6.5" ry="13" transform="rotate(74 436 178)"/>
+      <ellipse cx="66" cy="214" rx="6.5" ry="13" transform="rotate(-82 66 214)"/>
+      <ellipse cx="446" cy="214" rx="6.5" ry="13" transform="rotate(82 446 214)"/>
+      <ellipse cx="66" cy="252" rx="6.5" ry="13" transform="rotate(-94 66 252)"/>
+      <ellipse cx="446" cy="252" rx="6.5" ry="13" transform="rotate(94 446 252)"/>
+      <ellipse cx="82" cy="284" rx="6" ry="12" transform="rotate(-108 82 284)"/>
+      <ellipse cx="430" cy="284" rx="6" ry="12" transform="rotate(108 430 284)"/>
+      <!-- Inner Canopy Clusters -->
+      <ellipse cx="256" cy="88" rx="6" ry="12"/>
+      <ellipse cx="222" cy="92" rx="6" ry="12" transform="rotate(-22 222 92)"/>
+      <ellipse cx="290" cy="92" rx="6" ry="12" transform="rotate(22 290 92)"/>
+      <ellipse cx="186" cy="114" rx="6" ry="12" transform="rotate(-38 186 114)"/>
+      <ellipse cx="326" cy="114" rx="6" ry="12" transform="rotate(38 326 114)"/>
+      <ellipse cx="152" cy="138" rx="6" ry="12" transform="rotate(-48 152 138)"/>
+      <ellipse cx="360" cy="138" rx="6" ry="12" transform="rotate(48 360 138)"/>
+      <ellipse cx="122" cy="168" rx="6" ry="12" transform="rotate(-60 122 168)"/>
+      <ellipse cx="390" cy="168" rx="6" ry="12" transform="rotate(60 390 168)"/>
+      <ellipse cx="104" cy="204" rx="6" ry="12" transform="rotate(-72 104 204)"/>
+      <ellipse cx="408" cy="204" rx="6" ry="12" transform="rotate(72 408 204)"/>
+      <ellipse cx="108" cy="240" rx="6" ry="12" transform="rotate(-84 108 240)"/>
+      <ellipse cx="404" cy="240" rx="6" ry="12" transform="rotate(84 404 240)"/>
+      <ellipse cx="136" cy="264" rx="5.5" ry="11" transform="rotate(-98 136 264)"/>
+      <ellipse cx="376" cy="264" rx="5.5" ry="11" transform="rotate(98 376 264)"/>
+      <ellipse cx="174" cy="156" rx="5.5" ry="11" transform="rotate(-34 174 156)"/>
+      <ellipse cx="338" cy="156" rx="5.5" ry="11" transform="rotate(34 338 156)"/>
+      <ellipse cx="212" cy="134" rx="5.5" ry="11" transform="rotate(-18 212 134)"/>
+      <ellipse cx="300" cy="134" rx="5.5" ry="11" transform="rotate(18 300 134)"/>
+      <ellipse cx="156" cy="204" rx="5.5" ry="11" transform="rotate(-64 156 204)"/>
+      <ellipse cx="356" cy="204" rx="5.5" ry="11" transform="rotate(64 356 204)"/>
+      <ellipse cx="192" cy="192" rx="5" ry="10" transform="rotate(-44 192 192)"/>
+      <ellipse cx="320" cy="192" rx="5" ry="10" transform="rotate(44 320 192)"/>
+      <ellipse cx="236" cy="176" rx="5" ry="10" transform="rotate(-14 236 176)"/>
+      <ellipse cx="276" cy="176" rx="5" ry="10" transform="rotate(14 276 176)"/>
+      <ellipse cx="182" cy="242" rx="5" ry="10" transform="rotate(-78 182 242)"/>
+      <ellipse cx="330" cy="242" rx="5" ry="10" transform="rotate(78 330 242)"/>
+    </g>
+  </g>
+</svg>

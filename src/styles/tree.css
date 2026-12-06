@@ -4,8 +4,13 @@
   position: relative;
   width: 100%;
   background-color: var(--surface);
-  background-image: radial-gradient(circle, var(--border-subtle) 1px, transparent 1px);
-  background-size: 24px 24px;
+  background-image:
+    var(--tree-watermark-url, url('/images/tree-watermark-light.svg')),
+    radial-gradient(circle, var(--border-subtle) 1px, transparent 1px);
+  background-repeat: no-repeat, repeat;
+  background-position: center center, 0 0;
+  background-size: min(460px, 68%) auto, 24px 24px;
+  background-attachment: scroll, scroll;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);

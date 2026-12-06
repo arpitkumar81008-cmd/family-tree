@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { animate, stagger } from 'motion';
+import { IconPlay } from './Icons.jsx';
 
 function isMobileCarouselActive() {
   if (typeof window === 'undefined' || typeof document === 'undefined') return false;
@@ -218,7 +219,9 @@ export function LandingPage({
   const handleScrollToTutorials = useCallback(e => {
     if (e) e.preventDefault();
     if (typeof document === 'undefined') return;
-    const target = document.getElementById('quick-start-tutorials');
+    const target =
+      document.getElementById('product-demo-video') ||
+      document.getElementById('quick-start-tutorials');
     if (target && typeof target.scrollIntoView === 'function') {
       target.scrollIntoView({ behavior: isMotionReduced() ? 'auto' : 'smooth', block: 'start' });
     }
@@ -419,22 +422,6 @@ export function LandingPage({
               >
                 {tr('manageTreesBtn', lang === 'hi' ? 'वृक्ष प्रबंधन' : 'Manage Trees')}
               </button>
-              {onJoinWithCode && (
-                <button
-                  type="button"
-                  className="btn ghost btn-lg land-cta-join"
-                  onClick={onJoinWithCode}
-                >
-                  {tr('joinWithCodeBtn', lang === 'hi' ? 'कोड से जुड़ें' : 'Join with Code')}
-                </button>
-              )}
-              <a
-                href="#quick-start-tutorials"
-                className="btn ghost btn-lg land-cta-tutorial"
-                onClick={handleScrollToTutorials}
-              >
-                {tr('quickStartCta', lang === 'hi' ? 'त्वरित उपयोग गाइड' : 'Quick Start Tutorial')} ↓
-              </a>
             </>
           ) : (
             <>
@@ -444,24 +431,89 @@ export function LandingPage({
               <button type="button" className="btn ghost btn-lg land-cta-create" onClick={onCreate}>
                 {tr('navCreatePrivateCta', lang === 'hi' ? 'अपना वृक्ष बनाएँ' : 'Build your own tree')}
               </button>
-              {onJoinWithCode && (
-                <button
-                  type="button"
-                  className="btn ghost btn-lg land-cta-join"
-                  onClick={onJoinWithCode}
-                >
-                  {tr('joinWithCodeBtn', lang === 'hi' ? 'कोड से जुड़ें' : 'Join with Code')}
-                </button>
-              )}
-              <a
-                href="#quick-start-tutorials"
-                className="btn ghost btn-lg land-cta-tutorial"
-                onClick={handleScrollToTutorials}
-              >
-                {tr('quickStartCta', lang === 'hi' ? 'त्वरित उपयोग गाइड' : 'Quick Start Tutorial')} ↓
-              </a>
             </>
           )}
+        </div>
+        <div className="hero-sub-links">
+          {onJoinWithCode && (
+            <button
+              type="button"
+              className="hero-inline-link land-cta-join"
+              onClick={onJoinWithCode}
+            >
+              {tr('joinWithCodeBtn', lang === 'hi' ? 'कोड से जुड़ें' : 'Join with Code')}
+            </button>
+          )}
+          <a
+            href="#product-demo-video"
+            className="hero-inline-link land-cta-tutorial"
+            onClick={handleScrollToTutorials}
+          >
+            <IconPlay size={13} />{' '}
+            {lang === 'hi' ? '60 सेकंड का वीडियो गाइड देखें' : 'Watch 60s walkthrough'}
+          </a>
+        </div>
+      </section>
+
+      {/* Embedded Product Demo Walkthrough Video (UI/UX Pro Max: Product Demo + Features pattern) */}
+      <section
+        id="product-demo-video"
+        className="demo-video-section reveal-on-scroll"
+        aria-labelledby="demo-video-heading"
+      >
+        <div className="demo-video-head">
+          <p className="eyebrow">
+            {lang === 'hi' ? 'त्वरित वीडियो परिचय' : 'Guided Walkthrough'}
+          </p>
+          <h2 id="demo-video-heading" className="section-title">
+            {lang === 'hi'
+              ? 'एक मिनट में वंशवृक्ष का उपयोग सीखें'
+              : 'See VanshVriksha in action'}
+          </h2>
+          <p className="demo-video-sub">
+            {lang === 'hi'
+              ? 'डेमो वृक्ष देखें, सदस्य जोड़ें, भारतीय रिश्ते खोजें, जन्मदिन व वर्षगाँठ देखें और परिवार के साथ सुरक्षित साझा करें।'
+              : 'Explore the 5-generation canvas, add relatives with auto-Hindi, solve Indian kinship, track birthdays & anniversaries, and share privately.'}
+          </p>
+        </div>
+
+        <div className="demo-video-frame">
+          <div className="demo-video-chrome" aria-hidden="true">
+            <span className="demo-dot demo-dot-red" />
+            <span className="demo-dot demo-dot-amber" />
+            <span className="demo-dot demo-dot-green" />
+            <span className="demo-video-chrome-label">
+              {lang === 'hi' ? 'वंशवृक्ष · इंटरैक्टिव डेमो' : 'VanshVriksha · Interactive Walkthrough'}
+            </span>
+          </div>
+          <video
+            className="demo-video-player"
+            controls
+            preload="metadata"
+            playsInline
+            poster="/media/vanshvriksha-tutorial-poster.png"
+            aria-label={
+              lang === 'hi'
+                ? 'नए उपयोगकर्ताओं के लिए वंशवृक्ष ट्यूटोरियल वीडियो'
+                : 'VanshVriksha new-user tutorial walkthrough video'
+            }
+          >
+            <source src="/media/vanshvriksha-tutorial.webm" type="video/webm" />
+            {lang === 'hi'
+              ? 'आपका ब्राउज़र इस वीडियो को चलाने में असमर्थ है।'
+              : 'Your browser does not support HTML5 video playback.'}
+          </video>
+        </div>
+
+        <div className="demo-video-chapters" aria-label={lang === 'hi' ? 'वीडियो में शामिल विषय' : 'Walkthrough highlights'}>
+          {(lang === 'hi'
+            ? ['5-पीढ़ी कैनवास', 'सदस्य जोड़ें', 'रिश्ता खोजक', 'जन्मदिन व वर्षगाँठ', 'परिवार कोड साझाकरण', 'English · हिन्दी']
+            : ['5-Gen Canvas', 'Add Relatives', 'Kinship Solver', 'Birthdays & Anniversaries', 'Family Access Code', 'English · हिन्दी']
+          ).map(label => (
+            <span key={label} className="demo-chapter-pill">
+              {label}
+            </span>
+          ))}
         </div>
       </section>
 

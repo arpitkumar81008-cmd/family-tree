@@ -448,26 +448,26 @@ describe('Adversarial M2-2 Challenge: Hierarchy, Viewports & Localization', () =
       assert.ok(htmlEnStandard.includes('aria-label="Enter full screen"'), 'En standard button must have correct aria-label');
       assert.ok(htmlEnStandard.includes('title="Enter full screen"'), 'En standard button must have correct title');
       assert.ok(htmlEnStandard.includes('<span>Full screen</span>'), 'En standard button must render short label');
-      assert.ok(htmlEnStandard.includes('⛶'), 'En standard button must display enter icon');
+      assert.ok(htmlEnStandard.includes('ui-icon'), 'En standard button must display enter icon');
 
       // 2. English Fullscreen (Exit Full Screen)
       const htmlEnFullscreen = renderCanvas('en', true);
       assert.ok(htmlEnFullscreen.includes('aria-label="Exit full screen"'), 'En fullscreen button must have exit aria-label');
       assert.ok(htmlEnFullscreen.includes('<span>Exit</span>'), 'En fullscreen button must render exit short label');
-      assert.ok(htmlEnFullscreen.includes('✕'), 'En fullscreen button must display exit icon');
+      assert.ok(htmlEnFullscreen.includes('ui-icon'), 'En fullscreen button must display exit icon');
 
       // 3. Hindi Standard (फुल स्क्रीन में देखें)
       const htmlHiStandard = renderCanvas('hi', false);
       assert.ok(htmlHiStandard.includes('aria-label="फुल स्क्रीन में देखें"'), 'Hi standard button must have Hindi aria-label');
       assert.ok(htmlHiStandard.includes('title="फुल स्क्रीन में देखें"'), 'Hi standard button must have Hindi title');
       assert.ok(htmlHiStandard.includes('<span>फुल स्क्रीन</span>'), 'Hi standard button must render Hindi short label');
-      assert.ok(htmlHiStandard.includes('⛶'), 'Hi standard button must display enter icon');
+      assert.ok(htmlHiStandard.includes('ui-icon'), 'Hi standard button must display enter icon');
 
       // 4. Hindi Fullscreen (फुल स्क्रीन से बाहर निकलें)
       const htmlHiFullscreen = renderCanvas('hi', true);
       assert.ok(htmlHiFullscreen.includes('aria-label="फुल स्क्रीन से बाहर निकलें"'), 'Hi fullscreen button must have Hindi exit aria-label');
       assert.ok(htmlHiFullscreen.includes('<span>बाहर निकलें</span>'), 'Hi fullscreen button must render Hindi exit short label');
-      assert.ok(htmlHiFullscreen.includes('✕'), 'Hi fullscreen button must display exit icon');
+      assert.ok(htmlHiFullscreen.includes('ui-icon'), 'Hi fullscreen button must display exit icon');
     });
 
     it('ADV-BIL-02: CanvasDock fullscreen button (.dock-btn.dock-fullscreen-btn) renders correctly in English and Hindi', () => {
@@ -492,27 +492,27 @@ describe('Adversarial M2-2 Challenge: Hierarchy, Viewports & Localization', () =
       assert.ok(dockEnStandard.includes('dock-fullscreen-btn'), 'Dock fullscreen button must exist');
       assert.ok(dockEnStandard.includes('aria-label="Enter full screen"'), 'Dock En standard aria-label');
       assert.ok(dockEnStandard.includes('aria-pressed="false"'), 'Dock En standard aria-pressed must be false');
-      assert.ok(dockEnStandard.includes('⛶ Full screen'), 'Dock En standard label text');
+      assert.ok(dockEnStandard.includes('Full screen') && dockEnStandard.includes('ui-icon'), 'Dock En standard label text');
 
       // 2. English Fullscreen Dock Button
       const dockEnFullscreen = renderDock('en', true);
       assert.ok(dockEnFullscreen.includes('dock-fullscreen-btn active'), 'Dock En active class');
       assert.ok(dockEnFullscreen.includes('aria-label="Exit full screen"'), 'Dock En fullscreen aria-label');
       assert.ok(dockEnFullscreen.includes('aria-pressed="true"'), 'Dock En fullscreen aria-pressed must be true');
-      assert.ok(dockEnFullscreen.includes('✕ Exit'), 'Dock En fullscreen label text');
+      assert.ok(dockEnFullscreen.includes('Exit') && dockEnFullscreen.includes('ui-icon'), 'Dock En fullscreen label text');
 
       // 3. Hindi Standard Dock Button
       const dockHiStandard = renderDock('hi', false);
       assert.ok(dockHiStandard.includes('aria-label="फुल स्क्रीन में देखें"'), 'Dock Hi standard aria-label');
       assert.ok(dockHiStandard.includes('aria-pressed="false"'), 'Dock Hi standard aria-pressed must be false');
-      assert.ok(dockHiStandard.includes('⛶ फुल स्क्रीन'), 'Dock Hi standard label text');
+      assert.ok(dockHiStandard.includes('फुल स्क्रीन') && dockHiStandard.includes('ui-icon'), 'Dock Hi standard label text');
 
       // 4. Hindi Fullscreen Dock Button
       const dockHiFullscreen = renderDock('hi', true);
       assert.ok(dockHiFullscreen.includes('dock-fullscreen-btn active'), 'Dock Hi active class');
       assert.ok(dockHiFullscreen.includes('aria-label="फुल स्क्रीन से बाहर निकलें"'), 'Dock Hi fullscreen aria-label');
       assert.ok(dockHiFullscreen.includes('aria-pressed="true"'), 'Dock Hi fullscreen aria-pressed must be true');
-      assert.ok(dockHiFullscreen.includes('✕ बाहर निकलें'), 'Dock Hi fullscreen label text');
+      assert.ok(dockHiFullscreen.includes('बाहर निकलें') && dockHiFullscreen.includes('ui-icon'), 'Dock Hi fullscreen label text');
     });
 
     it('ADV-BIL-03: Rendered markup is free of broken entities, unescaped literals, or string corruption', () => {

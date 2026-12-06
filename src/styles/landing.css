@@ -987,11 +987,12 @@
 /* ---------- Subtle Contextual Onboarding Toast (Frosted Glass Banner) ---------- */
 .onboard-toast {
   position: fixed;
-  left: 20px;
+  left: 50%;
   bottom: 20px;
+  transform: translateX(-50%);
   z-index: 900;
-  width: 344px;
-  max-width: calc(100vw - 40px);
+  width: 380px;
+  max-width: calc(100vw - 32px);
   background: var(--glass-thick);
   backdrop-filter: var(--blur-glass-lg);
   -webkit-backdrop-filter: var(--blur-glass-lg);
@@ -2190,4 +2191,112 @@
     scroll-behavior: auto !important;
     transition: none !important;
   }
+}
+
+
+/* ---------- Hero Sub-Links & Embedded Product Demo Video (UI/UX Pro Max) ---------- */
+.hero-sub-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+  margin-top: 16px;
+}
+
+.hero-inline-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 2px;
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 550;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease-apple-snappy);
+}
+
+.hero-inline-link:hover,
+.hero-inline-link:focus-visible {
+  color: var(--accent);
+}
+
+.demo-video-section {
+  margin: 0 auto 72px;
+  max-width: 980px;
+}
+
+.demo-video-head {
+  text-align: center;
+  max-width: 660px;
+  margin: 0 auto 28px;
+}
+
+.demo-video-sub {
+  margin: 10px 0 0;
+  font-size: 15.5px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.demo-video-frame {
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-modal);
+}
+
+.demo-video-chrome {
+  height: 36px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--surface-elevated);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.demo-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+}
+
+.demo-dot-red { background: #ff5f56; }
+.demo-dot-amber { background: #ffbd2e; }
+.demo-dot-green { background: #27c93f; }
+
+.demo-video-chrome-label {
+  margin-left: 8px;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--muted);
+}
+
+.demo-video-player {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #0b0c0e;
+}
+
+.demo-video-chapters {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.demo-chapter-pill {
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 550;
 }

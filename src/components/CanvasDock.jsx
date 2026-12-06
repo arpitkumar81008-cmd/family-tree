@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { IconClose, IconFullscreen, IconReset, IconSparkle } from './Icons.jsx';
 
 export function CanvasDock({
   zoom = 1,
@@ -43,7 +44,11 @@ export function CanvasDock({
             }
           }}
         >
-          {viewerName ? `✕ ${translate('dockViewing', viewerName)}` : `⟲ ${translate('dockMode')}`}
+          {viewerName ? (
+            <><IconClose size={13} /> {translate('dockViewing', viewerName)}</>
+          ) : (
+            <><IconReset size={13} /> {translate('dockMode')}</>
+          )}
         </button>
 
         <span className="dock-sep" aria-hidden="true" />
@@ -121,7 +126,7 @@ export function CanvasDock({
           tabIndex={isExpanded ? 0 : -1}
           onClick={() => onFit?.()}
         >
-          ⛶ {translate('fit')}
+          <IconFullscreen size={13} /> {translate('fit')}
         </button>
 
         <span className="dock-sep" aria-hidden="true" />
@@ -140,8 +145,8 @@ export function CanvasDock({
           onClick={() => onToggleFullscreen?.()}
         >
           {isFullscreen
-            ? `✕ ${translate('fullscreenExitShort') || 'Exit'}`
-            : `⛶ ${translate('fullscreenEnterShort') || 'Full'}`}
+            ? <><IconClose size={13} /> {translate('fullscreenExitShort') || 'Exit'}</>
+            : <><IconFullscreen size={13} /> {translate('fullscreenEnterShort') || 'Full'}</>}
         </button>
       </div>
 
@@ -158,7 +163,7 @@ export function CanvasDock({
         }
         onClick={() => setIsPinned(p => !p)}
       >
-        <span className="dock-star-icon" aria-hidden="true">✦</span>
+        <span className="dock-star-icon" aria-hidden="true"><IconSparkle size={16} /></span>
       </button>
     </div>
   );

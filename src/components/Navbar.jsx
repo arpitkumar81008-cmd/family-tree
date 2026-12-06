@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import SettingsPopover from './SettingsPopover.jsx';
+import { IconMoreVertical } from './Icons.jsx';
 import { isFirebaseConfigured } from '../services/firebase.js';
 import {
   buildPrivateShareUrl,
@@ -561,7 +562,7 @@ export function Navbar({
             aria-haspopup="dialog"
             onClick={() => setIsSettingsOpen?.(prev => !prev)}
           >
-            ⋮
+            <IconMoreVertical size={18} />
           </button>
           <SettingsPopover
             isOpen={isSettingsOpen}

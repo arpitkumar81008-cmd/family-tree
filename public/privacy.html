@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Privacy Policy — VanshVriksha</title>
+    <link rel="icon" type="image/png" href="/images/tree-logo-192.png" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f6f4ef;
+        --surface: #ffffff;
+        --ink: #1d1d1f;
+        --muted: #6e6e73;
+        --border: rgba(0, 0, 0, 0.08);
+        --accent: #b91c3b;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0b0c0e;
+          --surface: #16181b;
+          --ink: #f5f5f7;
+          --muted: #98989d;
+          --border: rgba(255, 255, 255, 0.11);
+          --accent: #ff4560;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: 40px 20px 64px;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+        line-height: 1.65;
+      }
+      main {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 36px 32px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+      }
+      .back {
+        display: inline-block;
+        margin-bottom: 20px;
+        color: var(--accent);
+        text-decoration: none;
+        font-weight: 600;
+        font-size: 14px;
+      }
+      h1 { margin: 0 0 6px; font-size: 28px; letter-spacing: -0.02em; }
+      .meta { margin: 0 0 28px; font-size: 13px; color: var(--muted); }
+      h2 { margin: 26px 0 8px; font-size: 18px; letter-spacing: -0.01em; }
+      p, li { font-size: 15px; color: var(--ink); }
+      ul { padding-left: 20px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <a class="back" href="/">← Back to VanshVriksha</a>
+      <h1>Privacy Policy</h1>
+      <p class="meta">Last updated: December 2026 · VanshVriksha (vanshvriksha.web.app)</p>
+
+      <h2>1. Information We Collect</h2>
+      <p>
+        When you sign in to VanshVriksha using Google Sign-In or email/password authentication via Firebase Authentication,
+        we receive your basic account profile (name, email address, and profile photo URL) solely to identify your account
+        and associate your private family trees with you.
+      </p>
+
+      <h2>2. Family Tree Data You Create</h2>
+      <p>
+        Any family members, relationships, dates, notes, and portraits you add to a private family tree are stored securely
+        in Google Cloud Firestore and synced only to your account and relatives you explicitly invite via a private share
+        link, Family Access Code, or owner-approved join request.
+      </p>
+
+      <h2>3. How We Use Your Data</h2>
+      <ul>
+        <li>To authenticate your account and sync your family trees across your devices.</li>
+        <li>To enforce role-based access control (owner, editor, viewer) on shared family trees.</li>
+        <li>We never sell, rent, or share your personal or family lineage data with third-party advertisers.</li>
+      </ul>
+
+      <h2>4. Data Export &amp; Deletion</h2>
+      <p>
+        You can export a full JSON backup of your family tree or delete members and private trees at any time directly
+        from inside VanshVriksha. To request complete account deletion, contact the site administrator via the repository
+        or support email listed on the sign-in screen.
+      </p>
+
+      <h2>5. Security</h2>
+      <p>
+        All data is transmitted over HTTPS and protected by Firebase Authentication and Firestore Security Rules.
+      </p>
+    </main>
+  </body>
+</html>

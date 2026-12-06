@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { IconSparkle } from './Icons.jsx';
 
 const ONBOARD_KEY = 'gupta_onboard_steps_v2';
 
@@ -38,7 +39,8 @@ export function OnboardingToast({
       : 'tree';
 
   useEffect(() => {
-    if (dismissed.all || dismissed[stepKey]) {
+    // Keep the Landing Page hero & demo video uncluttered; show Quick Tips inside the Tree view
+    if (currentView === 'home' || dismissed.all || dismissed[stepKey]) {
       setVisibleStep(null);
       return;
     }
@@ -120,7 +122,7 @@ export function OnboardingToast({
       aria-live="polite"
     >
       <div className="onboard-toast-head">
-        <span className="onboard-badge">✦ {copy.badge}</span>
+        <span className="onboard-badge"><IconSparkle size={11} /> {copy.badge}</span>
         <div className="onboard-toast-actions">
           {visibleStep === 'tree' && (
             <button

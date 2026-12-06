@@ -33,6 +33,7 @@ import {
   saveLocalAuthUser
 } from './utils/authStorage.js';
 import { subscribeToAuth, signOutUser, isFirebaseConfigured } from './services/firebase.js';
+import { promptGoogleOneTap, cancelGoogleOneTap } from './services/googleOneTap.js';
 import {
   getTreeIdFromUrl,
   setTreeIdInUrl,
@@ -302,9 +303,13 @@ export function App() {
     });
   }, []);
 
-  // First-visit welcome Sign-In prompt (with "Continue as Guest" option)
+  // Welcome Sign-In prompt only when a guest opens a private shared invite link or pending access code
   useEffect(() => {
     if (typeof window === "undefined" || !authResolved || user || !isFirebaseConfigured()) return;
+    const isPrivateInviteLink = Boolean(
+      (activeTreeId && activeTreeId !== "tree_demo_sharma") || pendingShareCode
+    );
+    if (!isPrivateInviteLink) return;
     let dismissed = false;
     try {
       dismissed = sessionStorage.getItem("vv_guest_dismissed") === "1";
@@ -313,7 +318,28 @@ export function App() {
       setIsWelcomeAuth(true);
       setIsAuthOpen(true);
     }
-  }, [authResolved, user, isCreateOpen, isShareOpen]);
+  }, [authResolved, user, activeTreeId, pendingShareCode, isCreateOpen, isShareOpen]);
+
+  // Non-blocking Google One Tap Sign-In prompt for signed-out guests
+  useEffect(() => {
+    if (typeof window === "undefined" || !authResolved || !isFirebaseConfigured()) return undefined;
+    if (user || isAuthOpen || isCreateOpen || isShareOpen) {
+      cancelGoogleOneTap();
+      return undefined;
+    }
+    const timer = setTimeout(() => {
+      promptGoogleOneTap({
+        onSuccess: () => {
+          setIsWelcomeAuth(false);
+          setIsAuthOpen(false);
+        }
+      });
+    }, 900);
+    return () => {
+      clearTimeout(timer);
+      cancelGoogleOneTap();
+    };
+  }, [authResolved, user, isAuthOpen, isCreateOpen, isShareOpen]);
 
   const hasPrivateTree = Boolean(
     user &&
@@ -1984,10 +2010,6 @@ export function App() {
         onOpenMilestones={() => setIsMilestonesOpen(true)}
         onExportPng={handleExportPng}
         onPrintPoster={handlePrintPoster}
-        onOpenShareModal={() => {
-          setShareModalFocusJoinCode(false);
-          setIsShareOpen(true);
-        }}
         onOpenTreesModal={() => setIsCreateOpen(true)}
         pendingRequestCount={pendingRequests.length}
       />

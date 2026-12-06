@@ -1,4 +1,5 @@
 import React from 'react';
+import { IconSettings } from './Icons.jsx';
 
 export function MobileBottomNav({
   currentView = 'home',
@@ -83,7 +84,7 @@ export function MobileBottomNav({
         aria-expanded={Boolean(isMenuOpen)}
         onClick={() => onToggleMenu?.()}
       >
-        <span className="mobile-nav-icon" aria-hidden="true">⚙</span>
+        <span className="mobile-nav-icon" aria-hidden="true"><IconSettings size={18} /></span>
         <span className="mobile-nav-label">{tr('mobileNavMenu', 'Menu')}</span>
       </button>
     </nav>
