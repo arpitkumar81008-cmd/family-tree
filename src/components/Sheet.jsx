@@ -54,6 +54,7 @@ export function Sheet({
   const mountedRef = useRef(true);
   const [cameraOpen, setCameraOpen] = useState(false);
   const [cameraFacing, setCameraFacing] = useState("user");
+  const [cameraBlocked, setCameraBlocked] = useState(false);
   const editTranslitSeqRef = useRef(0);
   const subTranslitSeqRef = useRef(0);
   const editHiAutoRef = useRef(true);
@@ -90,6 +91,7 @@ export function Sheet({
   useEffect(() => {
     if (cameraOpen && videoRef.current && streamRef.current) {
       videoRef.current.srcObject = streamRef.current;
+      videoRef.current.play?.()?.catch?.(() => {});
     }
   }, [cameraOpen, cameraFacing]);
 
@@ -100,6 +102,7 @@ export function Sheet({
     subHiAutoRef.current = true;
     stopCameraStream();
     setCameraOpen(false);
+    setCameraBlocked(false);
     setNoteVal(person?.note || "");
     setEditingNote(false);
     setAddMode(null);
@@ -203,22 +206,39 @@ export function Sheet({
     const input = e.target;
     const file = input.files?.[0];
     if (!file) return;
+    setCameraBlocked(false);
     await processPhotoFile(file);
     input.value = "";
   };
 
   const openCamera = async (facing = cameraFacing) => {
     setPhotoMsg("");
+    setCameraBlocked(false);
     if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
       cameraInputRef.current?.click();
       return;
     }
     stopCameraStream();
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: facing, width: { ideal: 640 }, height: { ideal: 640 } },
-        audio: false
-      });
+      let stream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: facing }, width: { ideal: 640 }, height: { ideal: 640 } },
+          audio: false
+        });
+      } catch (constraintErr) {
+        if (
+          constraintErr?.name === "OverconstrainedError" ||
+          constraintErr?.name === "NotFoundError"
+        ) {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: true,
+            audio: false
+          });
+        } else {
+          throw constraintErr;
+        }
+      }
       if (!mountedRef.current) {
         stream.getTracks().forEach(track => track.stop());
         return;
@@ -228,11 +248,14 @@ export function Sheet({
       setCameraOpen(true);
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
+        videoRef.current.play?.()?.catch?.(() => {});
       }
-    } catch {
+    } catch (err) {
       if (mountedRef.current) {
         setCameraOpen(false);
-        setPhotoMsg(t("cameraError"));
+        setCameraBlocked(true);
+        const isDenied = err?.name === "NotAllowedError" || err?.name === "SecurityError";
+        setPhotoMsg(isDenied ? t("cameraPermissionDenied") : t("cameraError"));
       }
     }
   };
@@ -650,13 +673,45 @@ export function Sheet({
                   onClick={() => {
                     setPhoto(person.id, null);
                     setPhotoMsg("");
+                    setCameraBlocked(false);
                   }}
                 >
                   {t("removePhoto")}
                 </button>
               )}
-              {photoMsg && <span className="muted" style={{ fontSize: "12px" }}>{photoMsg}</span>}
             </div>
+            {(photoMsg || cameraBlocked) && (
+              <div
+                style={{
+                  marginTop: "8px",
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "flex-start",
+                  gap: "6px"
+                }}
+              >
+                {photoMsg && (
+                  <p className="muted" role="status" style={{ fontSize: "12px", margin: 0, lineHeight: 1.45 }}>
+                    {photoMsg}
+                  </p>
+                )}
+                {cameraBlocked && (
+                  <button
+                    type="button"
+                    className="btn ghost"
+                    style={{
+                      fontSize: "12px",
+                      height: "32px",
+                      padding: "0 12px",
+                      borderRadius: "999px"
+                    }}
+                    onClick={() => cameraInputRef.current?.click()}
+                  >
+                    {t("cameraSystemFallbackBtn")}
+                  </button>
+                )}
+              </div>
+            )}
 
             {cameraOpen && (
               <div

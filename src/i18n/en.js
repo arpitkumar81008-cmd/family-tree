@@ -347,6 +347,8 @@ export const en = {
   captureBtn: "Capture",
   switchCameraBtn: "Flip",
   cameraError: "Could not access camera. Try uploading a photo instead.",
+  cameraPermissionDenied: "Camera permission was blocked. Allow camera access in your browser settings, or use the system camera below.",
+  cameraSystemFallbackBtn: "Open System Camera",
   heroSpecimenTitle: "Verma Family Chronicle · 5 Generations",
   heroSpecimenArchive: "Archival Lineage",
   heroSpecimenGen1A: "Raghav",

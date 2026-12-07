@@ -347,6 +347,8 @@ export const hi = {
   captureBtn: "कैप्चर करें",
   switchCameraBtn: "कैमरा बदलें",
   cameraError: "कैमरा शुरू नहीं हो सका। कृपया फ़ाइल से फोटो अपलोड करें।",
+  cameraPermissionDenied: "कैमरा अनुमति अवरुद्ध है। ब्राउज़र सेटिंग्स में कैमरा अनुमति दें, या नीचे सिस्टम कैमरा खोलें।",
+  cameraSystemFallbackBtn: "सिस्टम कैमरा खोलें",
   heroSpecimenTitle: "वर्मा परिवार वंश · 5 पीढ़ियाँ",
   heroSpecimenArchive: "वंशावली नमूना",
   heroSpecimenGen1A: "राघव",

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { validateTreeData } from '../src/data/schema.js';
-import { INITIAL_DATA } from '../src/data/familyData.js';
+import { INITIAL_DATA, buildFamilyIndex } from '../src/data/familyData.js';
 import { computeTreeLayout } from '../src/layout/engine.js';
 import { isPhotosPayloadWithinLimit } from '../src/services/treeSync.js';
 import { createTranslator } from '../src/i18n/index.js';
@@ -703,4 +703,41 @@ test('Guest sign-in prompt, ShareCodes rules, Join with Code, and pending reques
     onOpenShareModal: () => {}
   });
   assert.match(toolbarHtml, /nav-badge-count/);
+});
+
+test('Camera permission policy & Sheet camera fallback SSR check', async () => {
+  const firebaseCfg = JSON.parse(readFileSync(resolve(process.cwd(), 'firebase.json'), 'utf8'));
+  const site = (firebaseCfg.hosting || []).find(h => h.site === 'vanshvriksha');
+  assert.ok(site, 'vanshvriksha hosting site exists in firebase.json');
+  const globalHeaders = (site.headers || []).find(h => h.source === '**')?.headers || [];
+  const permPolicy = globalHeaders.find(h => h.key === 'Permissions-Policy')?.value || '';
+  const csp = globalHeaders.find(h => h.key === 'Content-Security-Policy')?.value || '';
+
+  assert.match(permPolicy, /camera=\(self\)/, 'Permissions-Policy must allow camera=(self)');
+  assert.doesNotMatch(permPolicy, /camera=\(\)/, 'Permissions-Policy must never block camera=()');
+  assert.match(csp, /media-src 'self' blob:/, 'CSP must allow media-src self blob:');
+
+  const t = createTranslator('en');
+  const familyIndex = buildFamilyIndex(INITIAL_DATA);
+  const Sheet = await loadComponent('src/components/Sheet.jsx');
+  const person = INITIAL_DATA.people[0];
+  const sheetHtml = renderComponentToHtml(Sheet, {
+    id: person.id,
+    familyIndex,
+    t,
+    lang: 'en',
+    displayName: id => familyIndex.byId[id]?.name || id,
+    viewer: '',
+    photo: null,
+    setViewer: () => {},
+    close: () => {},
+    open: () => {},
+    patch: () => {},
+    add: () => {},
+    remove: () => {},
+    setPhoto: () => true,
+    canEdit: true
+  });
+  assert.match(sheetHtml, /Take photo/);
+  assert.match(sheetHtml, /capture="user"/);
 });
