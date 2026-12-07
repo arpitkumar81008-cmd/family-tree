@@ -9,6 +9,8 @@ export function HeirloomBackdrop() {
     <div className="heirloom-backdrop" aria-hidden="true">
       <div className="heirloom-glow heirloom-glow--warm" />
       <div className="heirloom-glow heirloom-glow--rose" />
+      <div className="heirloom-glow heirloom-glow--sage" />
+      <div className="heirloom-glow heirloom-glow--lavender" />
       <div className="heirloom-grain" />
       <div className="heirloom-motif">
         <svg viewBox="0 0 420 420" fill="none" xmlns="http://www.w3.org/2000/svg">

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { buildFamilyIndex, getInitials } from '../data/familyData.js';
 import { solveComplexRelation, HINDI_REL_NAMES } from '../utils/kinship.js';
+import HelpTooltip from './HelpTooltip.jsx';
 import {
   IconClose,
   IconRelation,
@@ -347,27 +348,43 @@ export function UnifiedSearch({
           role="dialog"
           aria-label={labels.searchAria}
         >
-          <div className="unified-search-tabs" role="tablist" aria-label={labels.searchAria}>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'person'}
-              className={`unified-search-tab${mode === 'person' ? ' active' : ''}`}
-              onClick={() => openMode('person')}
+          <div className="unified-search-popover-head">
+            <div
+              className="unified-search-tabs"
+              role="tablist"
+              aria-label={labels.searchAria}
+              style={{ '--seg-idx': mode === 'relation' ? 1 : 0 }}
             >
-              <IconSearch size={13} />
-              <span>{labels.tabPerson}</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'relation'}
-              className={`unified-search-tab toolbar-relation-btn${mode === 'relation' ? ' active' : ''}`}
-              onClick={() => openMode('relation')}
-            >
-              <IconRelation size={13} />
-              <span>{labels.tabRelation}</span>
-            </button>
+              <span className="unified-search-tab-glider" aria-hidden="true" />
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === 'person'}
+                className={`unified-search-tab${mode === 'person' ? ' active' : ''}`}
+                onClick={() => openMode('person')}
+              >
+                <IconSearch size={13} />
+                <span>{labels.tabPerson}</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === 'relation'}
+                className={`unified-search-tab toolbar-relation-btn${mode === 'relation' ? ' active' : ''}`}
+                onClick={() => openMode('relation')}
+              >
+                <IconRelation size={13} />
+                <span>{labels.tabRelation}</span>
+              </button>
+            </div>
+            <HelpTooltip
+              side="bottom"
+              align="right"
+              label={isHi ? 'खोज के बारे में' : 'About Unified Search'}
+              text={isHi
+                ? 'सदस्य खोजें चुनकर किसी के दृष्टिकोण से सभी रिश्ते देखें, या रिश्ता खोजें से किन्हीं दो सदस्यों के बीच की कड़ी जानें।'
+                : 'Use Find Person to focus a member and view all relations from their perspective, or Find Relation to trace the kinship path between any two relatives.'}
+            />
           </div>
 
           {mode === 'person' ? (

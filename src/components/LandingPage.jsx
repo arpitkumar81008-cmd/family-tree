@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { animate, stagger } from 'motion';
 import { IconPlay } from './Icons.jsx';
-import UnifiedSearch from './UnifiedSearch.jsx';
+import HelpTooltip from './HelpTooltip.jsx';
 
 function isMobileCarouselActive() {
   if (typeof window === 'undefined' || typeof document === 'undefined') return false;
@@ -151,13 +151,7 @@ export function LandingPage({
   onExplore,
   onCreate,
   onNavigateMyTree,
-  onJoinWithCode,
-  people = [],
-  relations = [],
-  viewer = '',
-  onSetViewer,
-  onHomeSelectPerson,
-  onHomeHighlightPath
+  onJoinWithCode
 }) {
   const translate = typeof t === 'function' ? t : (key => key);
   const tr = (key, fallback) => {
@@ -258,7 +252,7 @@ export function LandingPage({
 
     let heroAnimControls = null;
     if (!isReduced) {
-      const heroNodes = el.querySelectorAll('.hero .eyebrow, .hero .hero-title, .hero .hero-cta, .hero .hero-search-wrap');
+      const heroNodes = el.querySelectorAll('.hero .eyebrow, .hero .hero-title, .hero .hero-cta');
       if (heroNodes.length) {
         heroAnimControls = animate(
           heroNodes,
@@ -369,13 +363,29 @@ export function LandingPage({
           </div>
           <div className="hero-sub-links">
             {onJoinWithCode && (
-              <button
-                type="button"
-                className="hero-inline-link land-cta-join"
-                onClick={onJoinWithCode}
-              >
-                {tr('joinWithCodeBtn', lang === 'hi' ? 'कोड से जुड़ें' : 'Join with Code')}
-              </button>
+              <span className="hero-inline-with-help">
+                <button
+                  type="button"
+                  className="hero-inline-link land-cta-join"
+                  onClick={onJoinWithCode}
+                >
+                  {tr('joinWithCodeBtn', lang === 'hi' ? 'कोड से जुड़ें' : 'Join with Code')}
+                </button>
+                <HelpTooltip
+                  label={
+                    lang === 'hi'
+                      ? 'परिवार एक्सेस कोड के बारे में अधिक जानें'
+                      : 'About Family Access Codes'
+                  }
+                  text={
+                    lang === 'hi'
+                      ? 'किसी रिश्तेदार द्वारा साझा किया गया परिवार एक्सेस कोड दर्ज कर उनके निजी वंश वृक्ष को सुरक्षित रूप से खोलें या जुड़ें।'
+                      : 'Enter a Family Access Code shared by a relative to unlock and join their private family tree.'
+                  }
+                  side="bottom"
+                  align="left"
+                />
+              </span>
             )}
             <a
               href="#product-demo-video"
@@ -385,19 +395,6 @@ export function LandingPage({
               <IconPlay size={13} />{' '}
               {lang === 'hi' ? '60 सेकंड का वीडियो गाइड देखें' : 'Watch 60s walkthrough'}
             </a>
-          </div>
-          <div className="hero-search-wrap">
-            <UnifiedSearch
-              variant="home"
-              lang={lang}
-              people={people}
-              relations={relations}
-              viewer={viewer}
-              onSetViewer={onSetViewer}
-              onSelectPerson={onHomeSelectPerson}
-              onHighlightPath={onHomeHighlightPath}
-              t={t}
-            />
           </div>
         </div>
 
@@ -484,7 +481,23 @@ export function LandingPage({
 
       <section className="features">
         <div className="features-header">
-          <h2 className="section-title">{translate('featuresTitle')}</h2>
+          <div className="features-title-row">
+            <h2 className="section-title">{translate('featuresTitle')}</h2>
+            <HelpTooltip
+              label={
+                lang === 'hi'
+                  ? 'द्विभाषी और भारतीय रिश्ते सुविधाओं के बारे में जानें'
+                  : 'About bilingual and Indian kinship features'
+              }
+              text={
+                lang === 'hi'
+                  ? 'अंग्रेज़ी में नाम लिखते ही स्वतः देवनागरी हिन्दी तैयार होती है और 40+ सटीक भारतीय रिश्ते (चाचा, बुआ, मामा, मौसी आदि) तुरंत पहचाने जाते हैं।'
+                  : 'Includes instant automatic Hindi transliteration as you type and solves 40+ authentic Indian kinship ties like Chacha, Bua, Mama, and Mausi.'
+              }
+              side="top"
+              align="left"
+            />
+          </div>
         </div>
         <div
           className="feature-grid mobile-carousel-track"

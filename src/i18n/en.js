@@ -392,6 +392,13 @@ export const en = {
   tourStepShareTitle: "Share & Family Access Code",
   tourStepShareBody: "Share your private tree with relatives using a family access code, manage viewer or editor roles, and approve requests.",
   tourStepTreesTitle: "Manage Trees & JSON Backup",
-  tourStepTreesBody: "Switch between family trees, start a new private lineage, or save a portable JSON archive anytime."
+  tourStepTreesBody: "Switch between family trees, start a new private lineage, or save a portable JSON archive anytime.",
+  directoryHelpAria: "About Family Trees Directory",
+  directoryHelpBody: "Browse your private and shared family trees, or explore public community lineages.",
+  visibilityHelpAria: "About Tree Visibility",
+  visibilityHelpBody: "Private trees are visible only to you and invited relatives. Public trees can be viewed by anyone.",
+  backupHelpAria: "About Import / Export Backup",
+  branchesHelpAria: "About Family Branches",
+  branchesHelpBody: "Jump between, expand, or collapse main and in-law family branches."
 };
 export default en;

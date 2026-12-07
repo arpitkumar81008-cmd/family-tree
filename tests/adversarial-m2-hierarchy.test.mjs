@@ -442,31 +442,31 @@ describe('Adversarial M2-2 Challenge: Hierarchy, Viewports & Localization', () =
         });
       };
 
-      // 1. English Standard (Enter Full Screen)
+      // 1. English Standard (Enter Full Screen — icon-only YouTube indicator, Comment #6)
       const htmlEnStandard = renderCanvas('en', false);
       assert.ok(htmlEnStandard.includes('class="canvas-fullscreen-toggle"'), 'Floating toggle button must be rendered');
       assert.ok(htmlEnStandard.includes('aria-label="Enter full screen"'), 'En standard button must have correct aria-label');
       assert.ok(htmlEnStandard.includes('title="Enter full screen"'), 'En standard button must have correct title');
-      assert.ok(htmlEnStandard.includes('<span>Full screen</span>'), 'En standard button must render short label');
+      assert.ok(!htmlEnStandard.includes('<span>Full screen</span>'), 'Icon-only toggle must omit visible Full screen text');
       assert.ok(htmlEnStandard.includes('ui-icon'), 'En standard button must display enter icon');
 
       // 2. English Fullscreen (Exit Full Screen)
       const htmlEnFullscreen = renderCanvas('en', true);
       assert.ok(htmlEnFullscreen.includes('aria-label="Exit full screen"'), 'En fullscreen button must have exit aria-label');
-      assert.ok(htmlEnFullscreen.includes('<span>Exit</span>'), 'En fullscreen button must render exit short label');
+      assert.ok(!htmlEnFullscreen.includes('<span>Exit</span>'), 'Icon-only toggle must omit visible Exit text');
       assert.ok(htmlEnFullscreen.includes('ui-icon'), 'En fullscreen button must display exit icon');
 
       // 3. Hindi Standard (फुल स्क्रीन में देखें)
       const htmlHiStandard = renderCanvas('hi', false);
       assert.ok(htmlHiStandard.includes('aria-label="फुल स्क्रीन में देखें"'), 'Hi standard button must have Hindi aria-label');
       assert.ok(htmlHiStandard.includes('title="फुल स्क्रीन में देखें"'), 'Hi standard button must have Hindi title');
-      assert.ok(htmlHiStandard.includes('<span>फुल स्क्रीन</span>'), 'Hi standard button must render Hindi short label');
+      assert.ok(!htmlHiStandard.includes('<span>फुल स्क्रीन</span>'), 'Icon-only toggle must omit visible Hindi Full screen text');
       assert.ok(htmlHiStandard.includes('ui-icon'), 'Hi standard button must display enter icon');
 
       // 4. Hindi Fullscreen (फुल स्क्रीन से बाहर निकलें)
       const htmlHiFullscreen = renderCanvas('hi', true);
       assert.ok(htmlHiFullscreen.includes('aria-label="फुल स्क्रीन से बाहर निकलें"'), 'Hi fullscreen button must have Hindi exit aria-label');
-      assert.ok(htmlHiFullscreen.includes('<span>बाहर निकलें</span>'), 'Hi fullscreen button must render Hindi exit short label');
+      assert.ok(!htmlHiFullscreen.includes('<span>बाहर निकलें</span>'), 'Icon-only toggle must omit visible Hindi Exit text');
       assert.ok(htmlHiFullscreen.includes('ui-icon'), 'Hi fullscreen button must display exit icon');
     });
 

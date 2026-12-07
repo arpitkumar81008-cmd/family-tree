@@ -764,21 +764,37 @@ export function App() {
 
   const prevViewRef = useRef(currentView);
 
-  // Auto-fit initial view
+  // Auto-fit initial view & center-align Main Family Branch
   const fitView = () => {
-    const el = document.querySelector(".treewrap");
-    if (!el || !layout.W) return;
-    const nextZoom = Math.max(0.6, Math.min(1, (el.clientWidth - 2) / layout.W));
+    const el = document.querySelector(".treewrap:not(.treewrap-loading)");
+    if (!el || !layout.W || el.clientWidth <= 0) return;
+    const mainSubTree = Array.isArray(layout.subTrees)
+      ? layout.subTrees.find(st => st && (st.isMain || st.id === "main"))
+      : null;
+    const mainBox = mainSubTree?.boundingBox;
+    const fitTargetW = mainBox?.w ? mainBox.w + 160 : layout.W;
+    const nextZoom = Math.max(0.65, Math.min(1, (el.clientWidth - 2) / fitTargetW));
+    const mainCenter = mainBox?.w
+      ? (Number(mainBox.x) || 0) + (Number(mainBox.w) || 0) / 2
+      : layout.mainMidX != null
+        ? layout.mainMidX
+        : layout.W / 2;
     setZoom(nextZoom);
     saveCanvasZoom(nextZoom);
     requestAnimationFrame(() => {
-      const midX = (layout.mainMidX != null ? layout.mainMidX : layout.W / 2) * nextZoom;
-      const left = Math.max(0, midX - el.clientWidth / 2);
-      el.scrollLeft = left;
-      el.scrollTop = 0;
-      saveCanvasPan({ scrollLeft: left, scrollTop: 0 });
+      requestAnimationFrame(() => {
+        const curEl = document.querySelector(".treewrap:not(.treewrap-loading)");
+        if (!curEl || curEl.clientWidth <= 0) return;
+        const midX = mainCenter * nextZoom;
+        const left = Math.max(0, midX - curEl.clientWidth / 2);
+        curEl.scrollLeft = left;
+        curEl.scrollTop = 0;
+        saveCanvasPan({ scrollLeft: left, scrollTop: 0 });
+      });
     });
   };
+
+  const prevActiveTreeIdRef = useRef(activeTreeId);
 
   useEffect(() => {
     if (currentView !== "tree") {
@@ -787,15 +803,17 @@ export function App() {
     }
 
     const isReturningFromHome = prevViewRef.current === "home";
+    const didTreeChange = prevActiveTreeIdRef.current !== activeTreeId;
     prevViewRef.current = currentView;
+    prevActiveTreeIdRef.current = activeTreeId;
 
     const savedZoom = loadSavedCanvasZoom(null);
     const savedPan = loadSavedCanvasPan();
-    const hasPersistedState = savedZoom !== null || savedPan !== null;
+    const hasPersistedState = !didTreeChange && (savedZoom !== null || savedPan !== null);
 
     const id = requestAnimationFrame(() => {
-      const el = document.querySelector(".treewrap");
-      if (!el || !layout.W) return;
+      const el = document.querySelector(".treewrap:not(.treewrap-loading)");
+      if (!el || !layout.W || el.clientWidth <= 0) return;
 
       if (isReturningFromHome && hasPersistedState) {
         if (savedZoom !== null) {
@@ -805,14 +823,14 @@ export function App() {
           el.scrollLeft = savedPan.scrollLeft;
           el.scrollTop = savedPan.scrollTop;
         }
-      } else if (!hasPersistedState) {
+      } else if (!hasPersistedState || didTreeChange) {
         fitView();
       }
     });
 
     return () => cancelAnimationFrame(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [treeState.viewer, currentView]);
+  }, [treeState.viewer, currentView, activeTreeId]);
 
   const changeZoom = delta =>
     setZoom(z => {
@@ -1783,32 +1801,6 @@ export function App() {
     [familyIndex, treeState.lang, displayName]
   );
 
-  const handleHomeSelectPerson = useCallback(
-    personId => {
-      if (!personId) return;
-      setTreeState(prev => ({ ...prev, viewer: personId }));
-      setSelectedPersonId(personId);
-      if (hasPrivateTree && !activeTreeId) {
-        handleNavigateMyTree();
-      } else {
-        enterTree();
-      }
-    },
-    [hasPrivateTree, activeTreeId]
-  );
-
-  const handleHomeHighlightPath = useCallback(
-    (personAId, personBId) => {
-      handleHighlightPathByIds(personAId, personBId);
-      if (hasPrivateTree && !activeTreeId) {
-        handleNavigateMyTree();
-      } else {
-        enterTree();
-      }
-    },
-    [handleHighlightPathByIds, hasPrivateTree, activeTreeId]
-  );
-
   const triggerSpotlightPromptIfEligible = useCallback(() => {
     let dismissed = false;
     try {
@@ -1944,12 +1936,6 @@ export function App() {
             memberCount={INITIAL_DATA.people.length}
             generationCount={5}
             branchCount={INITIAL_DATA.couples.length}
-            people={treeState.data.people}
-            relations={treeState.data.couples}
-            viewer={treeState.viewer}
-            onSetViewer={vId => setTreeState(prev => ({ ...prev, viewer: vId }))}
-            onHomeSelectPerson={handleHomeSelectPerson}
-            onHomeHighlightPath={handleHomeHighlightPath}
             onExplore={openDemoTree}
             onCreate={openCreateTreeModal}
             onNavigateMyTree={handleNavigateMyTree}
@@ -2177,42 +2163,7 @@ export function App() {
         </p>
       </header>
 
-      {/* Toolbar & Controls */}
-      <Toolbar
-        viewer={treeState.viewer}
-        setViewer={vId => setTreeState(prev => ({ ...prev, viewer: vId }))}
-        searchQuery={searchQuery}
-        setSearchQuery={setSearchQuery}
-        people={treeState.data.people}
-        relations={treeState.data.couples}
-        displayName={displayName}
-        t={t}
-        lang={treeState.lang}
-        onSelectPerson={openPersonDetails}
-        onHighlightPath={handleHighlightPathByIds}
-        onOpenAddModal={() => canEdit && setIsAddModalOpen(true)}
-        onOpenRelationSolver={() => {
-          setIsRelationSolverOpen(true);
-          recordAppMetric("relationsSolved");
-        }}
-        canEdit={canEdit}
-        familyIndex={familyIndex}
-        canUndo={historyState.past.length > 0}
-        canRedo={historyState.future.length > 0}
-        onUndo={handleUndo}
-        onRedo={handleRedo}
-        onOpenMilestones={() => setIsMilestonesOpen(true)}
-        onExportPng={handleExportPng}
-        onPrintPoster={handlePrintPoster}
-        onOpenShareModal={() => {
-          setShareModalFocusJoinCode(false);
-          setIsShareOpen(true);
-        }}
-        onOpenTreesModal={() => setIsCreateOpen(true)}
-        pendingRequestCount={pendingRequests.length}
-      />
-
-      {/* Interactive Canvas */}
+      {/* Interactive Canvas (with inline Toolbar inside .canvas-topbar) */}
       <Suspense
         fallback={
           <div
@@ -2235,6 +2186,7 @@ export function App() {
           searchQuery={searchQuery}
           searchMatches={searchMatches}
           focusedSearchId={focusedSearchId}
+          autoCenterKey={`${activeTreeId || "demo"}::${treeState.viewer || ""}`}
           viewer={treeState.viewer}
           lang={treeState.lang}
           t={t}
@@ -2250,6 +2202,42 @@ export function App() {
             setHighlightedPathIds([]);
             setHighlightedPathLabel("");
           }}
+          toolbarSlot={
+            <Toolbar
+              inline={true}
+              viewer={treeState.viewer}
+              setViewer={vId => setTreeState(prev => ({ ...prev, viewer: vId }))}
+              searchQuery={searchQuery}
+              setSearchQuery={setSearchQuery}
+              people={treeState.data.people}
+              relations={treeState.data.couples}
+              displayName={displayName}
+              t={t}
+              lang={treeState.lang}
+              onSelectPerson={openPersonDetails}
+              onHighlightPath={handleHighlightPathByIds}
+              onOpenAddModal={() => canEdit && setIsAddModalOpen(true)}
+              onOpenRelationSolver={() => {
+                setIsRelationSolverOpen(true);
+                recordAppMetric("relationsSolved");
+              }}
+              canEdit={canEdit}
+              familyIndex={familyIndex}
+              canUndo={historyState.past.length > 0}
+              canRedo={historyState.future.length > 0}
+              onUndo={handleUndo}
+              onRedo={handleRedo}
+              onOpenMilestones={() => setIsMilestonesOpen(true)}
+              onExportPng={handleExportPng}
+              onPrintPoster={handlePrintPoster}
+              onOpenShareModal={() => {
+                setShareModalFocusJoinCode(false);
+                setIsShareOpen(true);
+              }}
+              onOpenTreesModal={() => setIsCreateOpen(true)}
+              pendingRequestCount={pendingRequests.length}
+            />
+          }
         />
       </Suspense>
 

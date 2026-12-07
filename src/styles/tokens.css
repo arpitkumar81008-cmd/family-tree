@@ -83,9 +83,10 @@
   --blur-glass-lg: blur(28px) saturate(170%);
 
   /* =========================================================================
-     TIER 2: SEMANTIC TOKENS (Warm Heirloom Ivory & Heritage Garnet)
+     TIER 2: SEMANTIC TOKENS (Editorial Pastel Ivory & Heritage Garnet)
      ========================================================================= */
-  --bg: #f8f5ef;
+  --bg: #faf6f3;
+  --bg-mesh: linear-gradient(135deg, #fdf5f2 0%, #f7f4fb 48%, #f1f8f4 100%);
   --surface: #fffdf9;
   --surface-elevated: #f1ece3;
   --surface-hover: rgba(30, 26, 23, 0.045);
@@ -160,7 +161,8 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #110f0e;
+    --bg: #121116;
+    --bg-mesh: linear-gradient(135deg, #17121a 0%, #12131c 48%, #101616 100%);
     --surface: #1a1715;
     --surface-elevated: #25201d;
     --surface-hover: rgba(245, 239, 230, 0.07);
@@ -217,7 +219,8 @@
 
 :root[data-theme="dark"] {
   --tree-watermark-url: url('/images/tree-watermark-dark.svg');
-  --bg: #110f0e;
+  --bg: #121116;
+  --bg-mesh: linear-gradient(135deg, #17121a 0%, #12131c 48%, #101616 100%);
   --surface: #1a1715;
   --surface-elevated: #25201d;
   --surface-hover: rgba(245, 239, 230, 0.07);

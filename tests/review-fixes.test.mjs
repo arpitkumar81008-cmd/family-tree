@@ -693,7 +693,8 @@ test('Guest sign-in prompt, ShareCodes rules, Join with Code, and pending reques
     activeTreeId: 't_1',
     pendingRequestCount: 3
   });
-  assert.match(navHtml, /nav-badge-count/);
+  // Share & Code (and its pending request badge) lives in Toolbar, not duplicated in Navbar
+  assert.doesNotMatch(navHtml, /id="nav-btn-share"/);
 
   const Toolbar = await loadComponent('src/components/Toolbar.jsx');
   const toolbarHtml = renderComponentToHtml(Toolbar, {

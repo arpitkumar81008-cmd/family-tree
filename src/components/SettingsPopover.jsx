@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { IconHelp, IconLaptop, IconSettings, IconSmartphone, IconSparkle } from './Icons.jsx';
+import HelpTooltip from './HelpTooltip.jsx';
 
 export function SettingsPopover({
   isOpen = false,
@@ -95,8 +96,18 @@ export function SettingsPopover({
       </div>
 
       <div className="settings-section">
-        <div className="settings-section-title">
-          {isHi ? "भाषा और प्रदर्शन" : "Display & Language"}
+        <div className="settings-section-head">
+          <div className="settings-section-title">
+            {isHi ? "भाषा और प्रदर्शन" : "Display & Language"}
+          </div>
+          <HelpTooltip
+            side="bottom"
+            align="right"
+            label={isHi ? "भाषा और प्रदर्शन जानकारी" : "Display & Language info"}
+            text={isHi
+              ? "अंग्रेज़ी और हिन्दी के बीच तुरंत स्विच करें, लैपटॉप/मोबाइल लेआउट चुनें, या लाइट/डार्क थीम बदलें।"
+              : "Switch instantly between English and Hindi, pick Laptop or Mobile layout density, or choose Light/Dark theme."}
+          />
         </div>
 
         {/* Language */}
@@ -188,8 +199,18 @@ export function SettingsPopover({
       </div>
 
       <div className="settings-section">
-        <div className="settings-section-title">
-          {isHi ? "सुगम्यता (Accessibility)" : "Accessibility"}
+        <div className="settings-section-head">
+          <div className="settings-section-title">
+            {isHi ? "सुगम्यता (Accessibility)" : "Accessibility"}
+          </div>
+          <HelpTooltip
+            side="bottom"
+            align="right"
+            label={isHi ? "सुगम्यता जानकारी" : "Accessibility info"}
+            text={isHi
+              ? "आसान पढ़ाई के लिए फ़ॉन्ट आकार बड़ा करें, उच्च कंट्रास्ट चालू करें, या एनिमेशन कम करें।"
+              : "Increase text size for readability, enable High Contrast borders, or reduce motion animations."}
+          />
         </div>
 
         {/* Text Size */}

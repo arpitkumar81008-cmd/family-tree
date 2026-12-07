@@ -1,7 +1,12 @@
-/* Subtle Organic Animated Heirloom Backdrop */
+/* Editorial Pastel Mesh Animated Heirloom Backdrop */
 
 html {
-  background: var(--bg);
+  background-color: var(--bg);
+  background-image: var(
+    --bg-mesh,
+    linear-gradient(135deg, #fdf5f2 0%, #f7f4fb 48%, #f1f8f4 100%)
+  );
+  background-attachment: fixed;
 }
 
 body {
@@ -25,39 +30,71 @@ body {
   transform: translate3d(0, 0, 0);
 }
 
+/* Warm Buttercream-Apricot Aura (Top-Left) */
 .heirloom-glow--warm {
-  width: min(76vw, 980px);
-  height: min(76vw, 980px);
-  top: -24%;
+  width: min(74vw, 960px);
+  height: min(74vw, 960px);
+  top: -22%;
   left: -14%;
   background: radial-gradient(
     circle at 42% 42%,
-    rgba(194, 155, 97, 0.19) 0%,
-    rgba(194, 155, 97, 0.08) 44%,
+    rgba(252, 222, 184, 0.40) 0%,
+    rgba(252, 222, 184, 0.16) 44%,
     transparent 72%
   );
   animation: heirloomDriftA 34s ease-in-out infinite alternate;
 }
 
+/* Soft Blush-Rose / Peach Aura (Bottom-Right) */
 .heirloom-glow--rose {
-  width: min(68vw, 860px);
-  height: min(68vw, 860px);
-  bottom: -24%;
+  width: min(68vw, 880px);
+  height: min(68vw, 880px);
+  bottom: -22%;
   right: -12%;
   background: radial-gradient(
     circle at 58% 58%,
-    rgba(158, 27, 50, 0.105) 0%,
-    rgba(158, 27, 50, 0.042) 45%,
+    rgba(246, 194, 210, 0.44) 0%,
+    rgba(246, 194, 210, 0.18) 45%,
     transparent 72%
   );
   animation: heirloomDriftB 40s ease-in-out infinite alternate;
+}
+
+/* Soft Sage-Mint Aura (Bottom-Left) */
+.heirloom-glow--sage {
+  width: min(64vw, 820px);
+  height: min(64vw, 820px);
+  bottom: -18%;
+  left: -10%;
+  background: radial-gradient(
+    circle at 46% 54%,
+    rgba(188, 228, 212, 0.40) 0%,
+    rgba(188, 228, 212, 0.16) 46%,
+    transparent 72%
+  );
+  animation: heirloomDriftC 38s ease-in-out infinite alternate;
+}
+
+/* Soft Lavender-Iris Aura (Top-Right) */
+.heirloom-glow--lavender {
+  width: min(62vw, 800px);
+  height: min(62vw, 800px);
+  top: -16%;
+  right: -8%;
+  background: radial-gradient(
+    circle at 54% 44%,
+    rgba(210, 200, 248, 0.38) 0%,
+    rgba(210, 200, 248, 0.15) 45%,
+    transparent 72%
+  );
+  animation: heirloomDriftD 42s ease-in-out infinite alternate;
 }
 
 .heirloom-grain {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  opacity: 0.036;
+  opacity: 0.032;
   background-repeat: repeat;
   background-size: 220px 220px;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
@@ -70,7 +107,7 @@ body {
   width: min(52vw, 560px);
   height: min(52vw, 560px);
   color: var(--ink);
-  opacity: 0.072;
+  opacity: 0.062;
   pointer-events: none;
   will-change: transform;
   transform: translate3d(0, 0, 0);
@@ -83,13 +120,13 @@ body {
   display: block;
 }
 
-/* Dark theme ambient light tuning */
+/* Dark theme nocturnal pastel washes (deep velvet dusk) */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .heirloom-glow--warm {
     background: radial-gradient(
       circle at 42% 42%,
-      rgba(186, 142, 82, 0.155) 0%,
-      rgba(186, 142, 82, 0.062) 45%,
+      rgba(214, 174, 128, 0.14) 0%,
+      rgba(214, 174, 128, 0.05) 45%,
       transparent 72%
     );
   }
@@ -97,26 +134,44 @@ body {
   :root:not([data-theme="light"]) .heirloom-glow--rose {
     background: radial-gradient(
       circle at 58% 58%,
-      rgba(196, 72, 92, 0.115) 0%,
-      rgba(196, 72, 92, 0.045) 45%,
+      rgba(212, 118, 146, 0.15) 0%,
+      rgba(212, 118, 146, 0.055) 45%,
+      transparent 72%
+    );
+  }
+
+  :root:not([data-theme="light"]) .heirloom-glow--sage {
+    background: radial-gradient(
+      circle at 46% 54%,
+      rgba(116, 186, 162, 0.13) 0%,
+      rgba(116, 186, 162, 0.048) 46%,
+      transparent 72%
+    );
+  }
+
+  :root:not([data-theme="light"]) .heirloom-glow--lavender {
+    background: radial-gradient(
+      circle at 54% 44%,
+      rgba(154, 140, 224, 0.15) 0%,
+      rgba(154, 140, 224, 0.055) 45%,
       transparent 72%
     );
   }
 
   :root:not([data-theme="light"]) .heirloom-grain {
-    opacity: 0.042;
+    opacity: 0.04;
   }
 
   :root:not([data-theme="light"]) .heirloom-motif {
-    opacity: 0.082;
+    opacity: 0.075;
   }
 }
 
 :root[data-theme="dark"] .heirloom-glow--warm {
   background: radial-gradient(
     circle at 42% 42%,
-    rgba(186, 142, 82, 0.155) 0%,
-    rgba(186, 142, 82, 0.062) 45%,
+    rgba(214, 174, 128, 0.14) 0%,
+    rgba(214, 174, 128, 0.05) 45%,
     transparent 72%
   );
 }
@@ -124,18 +179,36 @@ body {
 :root[data-theme="dark"] .heirloom-glow--rose {
   background: radial-gradient(
     circle at 58% 58%,
-    rgba(196, 72, 92, 0.115) 0%,
-    rgba(196, 72, 92, 0.045) 45%,
+    rgba(212, 118, 146, 0.15) 0%,
+    rgba(212, 118, 146, 0.055) 45%,
+    transparent 72%
+  );
+}
+
+:root[data-theme="dark"] .heirloom-glow--sage {
+  background: radial-gradient(
+    circle at 46% 54%,
+    rgba(116, 186, 162, 0.13) 0%,
+    rgba(116, 186, 162, 0.048) 46%,
+    transparent 72%
+  );
+}
+
+:root[data-theme="dark"] .heirloom-glow--lavender {
+  background: radial-gradient(
+    circle at 54% 44%,
+    rgba(154, 140, 224, 0.15) 0%,
+    rgba(154, 140, 224, 0.055) 45%,
     transparent 72%
   );
 }
 
 :root[data-theme="dark"] .heirloom-grain {
-  opacity: 0.042;
+  opacity: 0.04;
 }
 
 :root[data-theme="dark"] .heirloom-motif {
-  opacity: 0.082;
+  opacity: 0.075;
 }
 
 @keyframes heirloomDriftA {
@@ -159,6 +232,30 @@ body {
   }
   100% {
     transform: translate3d(-1.5vw, -4.5vh, 0) scale(0.98);
+  }
+}
+
+@keyframes heirloomDriftC {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(2.8vw, -2.2vh, 0) scale(1.03);
+  }
+  100% {
+    transform: translate3d(4vw, 1.5vh, 0) scale(0.985);
+  }
+}
+
+@keyframes heirloomDriftD {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-2.6vw, 2.8vh, 0) scale(1.025);
+  }
+  100% {
+    transform: translate3d(-4vw, -1.2vh, 0) scale(0.99);
   }
 }
 
@@ -189,6 +286,10 @@ body {
 }
 
 /* High Contrast Mode Clean Fallback */
+:root[data-contrast="high"] {
+  background-image: none !important;
+}
+
 :root[data-contrast="high"] .heirloom-backdrop {
   display: none !important;
 }

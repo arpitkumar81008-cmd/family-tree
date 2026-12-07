@@ -3,9 +3,15 @@ import { animate, stagger } from 'motion';
 import { Card } from './Card.jsx';
 import CanvasDock from './CanvasDock.jsx';
 import SubTreesSidebar from './SubTreesSidebar.jsx';
-import { IconClose, IconFullscreen, IconSparkle, IconStar } from './Icons.jsx';
+import HelpTooltip from './HelpTooltip.jsx';
+import {
+  IconSparkle,
+  IconStar,
+  IconYoutubeFullscreen,
+  IconYoutubeFullscreenExit
+} from './Icons.jsx';
 import { calculateKinship } from '../utils/kinship.js';
-import { saveCanvasPan, saveCanvasZoom } from '../utils/storage.js';
+import { loadSavedCanvasPan, saveCanvasPan, saveCanvasZoom } from '../utils/storage.js';
 
 export function Canvas({
   treeState,
@@ -31,7 +37,9 @@ export function Canvas({
   highlightedPathIds = [],
   highlightedPathLabel = '',
   onClearHighlightedPath,
-  focusedSearchId = ''
+  focusedSearchId = '',
+  autoCenterKey = '',
+  toolbarSlot = null
 }) {
   const containerRef = useRef(null);
   const stageRef = useRef(null);
@@ -131,6 +139,52 @@ export function Canvas({
 
   const lastToggledIdRef = useRef(null);
   const prevCollapsedKeyRef = useRef(null);
+  const prevAutoCenterKeyRef = useRef(null);
+  const fitViewRef = useRef(fitView);
+  fitViewRef.current = fitView;
+
+  // Center-align Main Family Branch once the real lazy-loaded Canvas mounts or tree/viewer changes
+  useEffect(() => {
+    if (!autoCenterKey || typeof window === 'undefined') return undefined;
+    const isInitialMount = prevAutoCenterKeyRef.current === null;
+    const didKeyChange = !isInitialMount && prevAutoCenterKeyRef.current !== autoCenterKey;
+    prevAutoCenterKeyRef.current = autoCenterKey;
+
+    const hasSavedPan = loadSavedCanvasPan() !== null;
+    if (!didKeyChange && hasSavedPan) return undefined;
+
+    let raf2 = null;
+    const raf1 = requestAnimationFrame(() => {
+      const el = containerRef.current;
+      const curLayout = layoutRef.current;
+      if (!el || el.clientWidth <= 0 || !curLayout?.W) return;
+      if (typeof fitViewRef.current === 'function') {
+        fitViewRef.current();
+        return;
+      }
+      const mainSt = Array.isArray(curLayout.subTrees)
+        ? curLayout.subTrees.find(st => st && (st.isMain || st.id === 'main'))
+        : null;
+      const mb = mainSt?.boundingBox;
+      const mainCenter = mb?.w
+        ? (Number(mb.x) || 0) + (Number(mb.w) || 0) / 2
+        : curLayout.mainMidX != null
+          ? curLayout.mainMidX
+          : curLayout.W / 2;
+      raf2 = requestAnimationFrame(() => {
+        const curEl = containerRef.current;
+        if (!curEl || curEl.clientWidth <= 0) return;
+        const left = Math.max(0, mainCenter * zoomRef.current - curEl.clientWidth / 2);
+        curEl.scrollLeft = left;
+        curEl.scrollTop = 0;
+        saveCanvasPan({ scrollLeft: left, scrollTop: 0 });
+      });
+    });
+    return () => {
+      cancelAnimationFrame(raf1);
+      if (raf2 !== null) cancelAnimationFrame(raf2);
+    };
+  }, [autoCenterKey]);
 
   // Clean up shared focus RAF and pan timer on unmount
   useEffect(() => {
@@ -1121,8 +1175,31 @@ export function Canvas({
     [subTrees, isSubTreeCollapsed]
   );
   const allSubTreesCollapsed = subTrees.length > 0 && openSubTreesList.length === 0;
-  const layoutW = allSubTreesCollapsed ? Math.min(rawLayoutW || 720, 720) : rawLayoutW;
-  const layoutH = allSubTreesCollapsed ? 240 : rawLayoutH;
+  const { layoutW, layoutH } = useMemo(() => {
+    if (allSubTreesCollapsed) {
+      return { layoutW: Math.min(rawLayoutW || 720, 720), layoutH: 240 };
+    }
+    if (subTrees.length > 0 && collapsedSubTreesList.length > 0 && openSubTreesList.length > 0) {
+      const bbs = openSubTreesList.map(st => st.boundingBox).filter(Boolean);
+      if (bbs.length > 0) {
+        const maxRight = Math.max(...bbs.map(b => (Number(b.x) || 0) + (Number(b.w) || 0)));
+        const maxBottom = Math.max(...bbs.map(b => (Number(b.y) || 0) + (Number(b.h) || 0)));
+        const dockMinW = collapsedSubTreesList.length * 180 + 80;
+        return {
+          layoutW: Math.max(Math.ceil(maxRight + 80), dockMinW, 320),
+          layoutH: Math.max(Math.ceil(maxBottom + 80), 240)
+        };
+      }
+    }
+    return { layoutW: rawLayoutW, layoutH: rawLayoutH };
+  }, [
+    allSubTreesCollapsed,
+    rawLayoutW,
+    rawLayoutH,
+    subTrees.length,
+    collapsedSubTreesList.length,
+    openSubTreesList
+  ]);
   const svgW = Math.max(1, layoutW);
   const svgH = Math.max(1, layoutH);
 
@@ -1162,27 +1239,44 @@ export function Canvas({
     >
       <div className="canvas-topbar">
         {/* Sub-Trees Drawer Toggle Button (mobile/tablet, fullscreen, or collapsed desktop) */}
-        <button
-          type="button"
-          className="subtrees-drawer-toggle"
-          aria-expanded={isFullscreen ? isSidebarOpen : !isDesktopSidebarCollapsed || isSidebarOpen}
-          aria-label={subTreesLabel}
-          onClick={() => {
-            const isMobileMode =
-              typeof document !== 'undefined' &&
-              (document.documentElement.getAttribute('data-viewport') === 'mobile' ||
-                (typeof window !== 'undefined' && window.innerWidth <= 900));
-            if (isFullscreen || isMobileMode) {
-              setIsDesktopSidebarCollapsed(false);
-              setIsSidebarOpen(prev => !prev);
-            } else {
-              setIsDesktopSidebarCollapsed(prev => !prev);
+        <div className="canvas-topbar-left" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+          <button
+            type="button"
+            className="subtrees-drawer-toggle"
+            aria-expanded={isFullscreen ? isSidebarOpen : !isDesktopSidebarCollapsed || isSidebarOpen}
+            aria-label={subTreesLabel}
+            onClick={() => {
+              const isMobileMode =
+                typeof document !== 'undefined' &&
+                (document.documentElement.getAttribute('data-viewport') === 'mobile' ||
+                  (typeof window !== 'undefined' && window.innerWidth <= 900));
+              if (isFullscreen || isMobileMode) {
+                setIsDesktopSidebarCollapsed(false);
+                setIsSidebarOpen(prev => !prev);
+              } else {
+                setIsDesktopSidebarCollapsed(prev => !prev);
+              }
+            }}
+          >
+            <span>{subTreesLabel}</span>
+          </button>
+          <HelpTooltip
+            text={
+              lang === 'hi'
+                ? 'मुख्य वंश और ससुराल शाखाओं को खोलें, समेटें या उन पर तुरंत फ़ोकस करें।'
+                : 'Jump between, expand, or collapse main and in-law family branches.'
             }
-          }}
-        >
-          <span>{subTreesLabel}</span>
-        </button>
-        {/* Full-Screen Toggle Button */}
+            label={lang === 'hi' ? 'पारिवारिक शाखाओं के बारे में' : 'About Family Branches'}
+            side="bottom"
+            align="left"
+          />
+        </div>
+        {toolbarSlot && (
+          <div className="canvas-topbar-center">
+            {toolbarSlot}
+          </div>
+        )}
+        {/* Icon-Only YouTube-Style Full-Screen Toggle Button */}
         <button
           type="button"
           className="canvas-fullscreen-toggle"
@@ -1190,10 +1284,11 @@ export function Canvas({
           title={isFullscreen ? translate('fullscreenExit') : translate('fullscreenEnter')}
           onClick={handleToggleFullscreen}
         >
-          <span aria-hidden="true">
-            {isFullscreen ? <IconClose size={14} /> : <IconFullscreen size={14} />}
-          </span>
-          <span>{isFullscreen ? translate('fullscreenExitShort') : translate('fullscreenEnterShort')}</span>
+          {isFullscreen ? (
+            <IconYoutubeFullscreenExit size={18} />
+          ) : (
+            <IconYoutubeFullscreen size={18} />
+          )}
         </button>
       </div>
       {hasHighlightedPath && (

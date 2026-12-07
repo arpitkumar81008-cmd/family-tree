@@ -298,8 +298,8 @@ test('Share & Code and Manage Trees controls render cleanly across Navbar, Toolb
   });
   assert.match(navHtml, /id="nav-btn-manage-trees"/);
   assert.match(navHtml, /Manage Trees/);
-  assert.match(navHtml, /id="nav-btn-share"/);
-  assert.match(navHtml, /Share &amp; Code/);
+  assert.doesNotMatch(navHtml, /id="nav-btn-share"/);
+  assert.match(navHtml, /nav-tab-glider/);
 
   const toolbarHtml = renderComponentToHtml(Toolbar, {
     viewer: '',
@@ -425,7 +425,7 @@ test('SpotlightTutorial: renders Welcome prompt with Start Tour & Skip Tutorial,
   assert.match(tourHtml, /Unified Search/);
 });
 
-test('LandingPage: removes hero-lede and features-tabs-box, renders hero showcase image, UnifiedSearch, and narrated video', async () => {
+test('LandingPage: removes hero-lede, features-tabs-box, and UnifiedSearch; renders hero showcase image, HelpTooltip, and narrated video', async () => {
   setupBrowserGlobals('');
   const t = createTranslator('en');
   const LandingPage = await loadComponent('src/components/LandingPage.jsx');
@@ -437,22 +437,80 @@ test('LandingPage: removes hero-lede and features-tabs-box, renders hero showcas
     memberCount: INITIAL_DATA.people.length,
     generationCount: 5,
     branchCount: INITIAL_DATA.couples.length,
-    people: INITIAL_DATA.people,
-    relations: INITIAL_DATA.couples,
-    viewer: '',
     onExplore: () => {},
     onCreate: () => {},
-    onNavigateMyTree: () => {}
+    onNavigateMyTree: () => {},
+    onJoinWithCode: () => {}
   });
 
   assert.doesNotMatch(html, /class="hero-lede"/);
   assert.doesNotMatch(html, /features-tabs-box/);
   assert.doesNotMatch(html, /demo-video-highlights/);
+  assert.doesNotMatch(html, /unified-search/);
+  assert.match(html, /vv-tooltip-trigger/);
   assert.match(html, /\/images\/hero-lineage-showcase\.png/);
   assert.match(html, /\/images\/features\/feat-lineage\.jpg/);
   assert.match(html, /\/media\/vanshvriksha-tutorial-narrated\.mp4/);
   assert.match(html, /\/media\/vanshvriksha-tutorial-narrated\.webm/);
-  assert.match(html, /unified-search/);
+});
+
+test('Round 2 UX: HelpTooltip, MobileBottomNav sliding glider, CreateTreeModal sliding glider, and Canvas single-row toolbarSlot + YouTube fullscreen icon', async () => {
+  setupBrowserGlobals('');
+  const t = createTranslator('en');
+  const familyIndex = buildFamilyIndex(INITIAL_DATA);
+  const layout = computeTreeLayout(INITIAL_DATA, 138, 'en', '');
+  const HelpTooltip = await loadComponent('src/components/HelpTooltip.jsx');
+  const MobileBottomNav = await loadComponent('src/components/MobileBottomNav.jsx');
+  const CreateTreeModal = await loadComponent('src/components/CreateTreeModal.jsx');
+  const Canvas = await loadComponent('src/components/Canvas.jsx');
+
+  const tipHtml = renderComponentToHtml(HelpTooltip, {
+    text: 'Helpful explanation',
+    label: 'More info'
+  });
+  assert.match(tipHtml, /vv-tooltip-trigger/);
+  assert.match(tipHtml, /role="tooltip"/);
+  assert.match(tipHtml, /Helpful explanation/);
+
+  const mobHtml = renderComponentToHtml(MobileBottomNav, {
+    currentView: 'home',
+    hasPrivateTree: false,
+    t
+  });
+  assert.match(mobHtml, /mobile-nav-glider/);
+
+  const modalHtml = renderComponentToHtml(CreateTreeModal, {
+    t,
+    user: { uid: 'u1', email: 'u1@example.com' },
+    hasPrivateTree: true,
+    close: () => {}
+  });
+  assert.match(modalHtml, /ct-seg-glider/);
+
+  const canvasHtml = renderComponentToHtml(Canvas, {
+    treeState: { data: INITIAL_DATA, photos: {}, lang: 'en', viewer: '' },
+    familyIndex,
+    layout,
+    cardHeight: 138,
+    zoom: 1,
+    setZoom: () => {},
+    fitView: () => {},
+    searchQuery: '',
+    searchMatches: [],
+    viewer: '',
+    lang: 'en',
+    t,
+    displayName: id => familyIndex.byId[id]?.name || id,
+    onCardClick: () => {},
+    onZoom: () => {},
+    onResetViewer: () => {},
+    toolbarSlot: 'INLINE_TOOLBAR_MARKER'
+  });
+  assert.match(canvasHtml, /canvas-topbar-center/);
+  assert.match(canvasHtml, /INLINE_TOOLBAR_MARKER/);
+  assert.match(canvasHtml, /canvas-fullscreen-toggle/);
+  assert.doesNotMatch(canvasHtml, /<span>Full screen<\/span>/);
+  assert.match(canvasHtml, /aria-label="Enter full screen"/);
 });
 
 test.after(async () => {

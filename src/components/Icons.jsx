@@ -250,6 +250,50 @@ export function IconHelp({ size = 15, className = '' }) {
   );
 }
 
+export function IconYoutubeFullscreen({ size = 18, className = '' }) {
+  return (
+    <svg {...baseProps(size, className)}>
+      <path d="M5 9V5h4" />
+      <path d="M15 5h4v4" />
+      <path d="M19 15v4h-4" />
+      <path d="M9 19H5v-4" />
+    </svg>
+  );
+}
+
+export function IconYoutubeFullscreenExit({ size = 18, className = '' }) {
+  return (
+    <svg {...baseProps(size, className)}>
+      <path d="M5 9h4V5" />
+      <path d="M15 5v4h4" />
+      <path d="M19 15h-4v4" />
+      <path d="M9 19v-4H5" />
+    </svg>
+  );
+}
+
+export function IconHome({ size = 17, className = '' }) {
+  return (
+    <svg {...baseProps(size, className)}>
+      <path d="M3 10.5L12 3l9 7.5" />
+      <path d="M5.5 9.5V20h13V9.5" />
+      <path d="M9.5 20v-5.5h5V20" />
+    </svg>
+  );
+}
+
+export function IconTree({ size = 17, className = '' }) {
+  return (
+    <svg {...baseProps(size, className)}>
+      <circle cx="12" cy="5.5" r="2.2" />
+      <circle cx="6.5" cy="16.5" r="2.2" />
+      <circle cx="17.5" cy="16.5" r="2.2" />
+      <path d="M12 7.7V11" />
+      <path d="M6.5 14.3V11h11v3.3" />
+    </svg>
+  );
+}
+
 // Convenient naming aliases
 export const SearchIcon = IconSearch;
 export const EditIcon = IconEdit;

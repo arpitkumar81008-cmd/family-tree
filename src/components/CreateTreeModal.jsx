@@ -415,23 +415,46 @@ export function CreateTreeModal({
           data-collapsible="directory"
           onMouseLeave={() => setDirForceClosed(false)}
         >
-          <button
-            type="button"
-            className="ct-collapsible-trigger"
-            aria-expanded={isDirOpen}
-            aria-controls="ct-directory-panel"
-            onClick={handleToggleDirectory}
-          >
-            <span className="ct-collapsible-title-group">
-              <span className="ct-collapsible-title">
-                {tr('familyTreesDirectoryTitle', 'Family Trees Directory')}
+          <div className="ct-collapsible-head">
+            <button
+              type="button"
+              className="ct-collapsible-trigger"
+              aria-expanded={isDirOpen}
+              aria-controls="ct-directory-panel"
+              onClick={handleToggleDirectory}
+            >
+              <span className="ct-collapsible-title-group">
+                <span className="ct-collapsible-title">
+                  {tr('familyTreesDirectoryTitle', 'Family Trees Directory')}
+                </span>
+                <span className="ct-collapsible-count">{totalDirectoryCount}</span>
               </span>
-              <span className="ct-collapsible-count">{totalDirectoryCount}</span>
-            </span>
-            <span className="ct-collapsible-chevron" aria-hidden="true">
-              ▾
-            </span>
-          </button>
+              <span className="ct-collapsible-chevron" aria-hidden="true">
+                ▾
+              </span>
+            </button>
+            <div className={`ct-tooltip-wrap ct-head-tooltip${openTooltip === 'directory' ? ' is-open' : ''}`}>
+              <button
+                type="button"
+                className="ct-tooltip-trigger"
+                aria-label={tr('directoryHelpAria', 'About Family Trees Directory')}
+                aria-describedby="ct-tooltip-directory"
+                aria-expanded={openTooltip === 'directory'}
+                onClick={e => {
+                  e.stopPropagation();
+                  setOpenTooltip(prev => (prev === 'directory' ? null : 'directory'));
+                }}
+              >
+                ?
+              </button>
+              <div id="ct-tooltip-directory" role="tooltip" className="ct-tooltip-bubble">
+                {tr(
+                  'directoryHelpBody',
+                  'Switch between your own private or shared family trees and public community lineages.'
+                )}
+              </div>
+            </div>
+          </div>
 
           <div id="ct-directory-panel" className="ct-collapsible-body">
             <div className="ct-collapsible-inner">
@@ -440,7 +463,9 @@ export function CreateTreeModal({
                   className="ct-dir-tabs"
                   role="tablist"
                   aria-label={tr('familyTreesDirectoryTitle', 'Family Trees Directory')}
+                  style={{ '--seg-idx': directoryTab === 'public' ? 1 : 0 }}
                 >
+                  <span className="ct-seg-glider" aria-hidden="true" />
                   <button
                     type="button"
                     role="tab"
@@ -593,12 +618,34 @@ export function CreateTreeModal({
               />
             </div>
             <div className="field">
-              <span className="lbl">{translate('visibilityLabel')}</span>
+              <div className="ct-label-row">
+                <span className="lbl">{translate('visibilityLabel')}</span>
+                <div className={`ct-tooltip-wrap${openTooltip === 'visibility' ? ' is-open' : ''}`}>
+                  <button
+                    type="button"
+                    className="ct-tooltip-trigger"
+                    aria-label={tr('visibilityHelpAria', 'About tree visibility')}
+                    aria-describedby="ct-tooltip-visibility"
+                    aria-expanded={openTooltip === 'visibility'}
+                    onClick={() => setOpenTooltip(prev => (prev === 'visibility' ? null : 'visibility'))}
+                  >
+                    ?
+                  </button>
+                  <div id="ct-tooltip-visibility" role="tooltip" className="ct-tooltip-bubble">
+                    {tr(
+                      'visibilityHelpBody',
+                      'Private trees are visible only to you and approved relatives. Public trees can be viewed read-only by anyone with the link.'
+                    )}
+                  </div>
+                </div>
+              </div>
               <div
                 className="seg ct-vis-seg"
                 role="group"
                 aria-label={translate('visibilityLabel')}
+                style={{ '--seg-idx': isPublic ? 1 : 0 }}
               >
+                <span className="ct-seg-glider" aria-hidden="true" />
                 <button
                   type="button"
                   className="zbtn"
@@ -631,22 +678,45 @@ export function CreateTreeModal({
           data-collapsible="backup"
           onMouseLeave={() => setBackupForceClosed(false)}
         >
-          <button
-            type="button"
-            className="ct-collapsible-trigger"
-            aria-expanded={isBackupOpen}
-            aria-controls="ct-backup-panel"
-            onClick={handleToggleBackup}
-          >
-            <span className="ct-collapsible-title-group">
-              <span className="ct-collapsible-title">
-                {tr('importExportBackupTitle', 'Import / Export Backup')}
+          <div className="ct-collapsible-head">
+            <button
+              type="button"
+              className="ct-collapsible-trigger"
+              aria-expanded={isBackupOpen}
+              aria-controls="ct-backup-panel"
+              onClick={handleToggleBackup}
+            >
+              <span className="ct-collapsible-title-group">
+                <span className="ct-collapsible-title">
+                  {tr('importExportBackupTitle', 'Import / Export Backup')}
+                </span>
               </span>
-            </span>
-            <span className="ct-collapsible-chevron" aria-hidden="true">
-              ▾
-            </span>
-          </button>
+              <span className="ct-collapsible-chevron" aria-hidden="true">
+                ▾
+              </span>
+            </button>
+            <div className={`ct-tooltip-wrap ct-head-tooltip${openTooltip === 'backup' ? ' is-open' : ''}`}>
+              <button
+                type="button"
+                className="ct-tooltip-trigger"
+                aria-label={tr('backupHelpAria', 'About Import and Export Backup')}
+                aria-describedby="ct-tooltip-backup"
+                aria-expanded={openTooltip === 'backup'}
+                onClick={e => {
+                  e.stopPropagation();
+                  setOpenTooltip(prev => (prev === 'backup' ? null : 'backup'));
+                }}
+              >
+                ?
+              </button>
+              <div id="ct-tooltip-backup" role="tooltip" className="ct-tooltip-bubble">
+                {tr(
+                  'backupHelpSub',
+                  'Export a portable JSON snapshot of this lineage or restore from a previous backup.'
+                )}
+              </div>
+            </div>
+          </div>
 
           <div id="ct-backup-panel" className="ct-collapsible-body">
             <div className="ct-collapsible-inner">

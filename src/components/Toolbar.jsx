@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import UnifiedSearch from './UnifiedSearch.jsx';
+import HelpTooltip from './HelpTooltip.jsx';
 import {
   IconCalendar,
   IconChevronDown,
@@ -38,7 +39,8 @@ export function Toolbar({
   onPrintPoster,
   onOpenShareModal,
   onOpenTreesModal,
-  pendingRequestCount = 0
+  pendingRequestCount = 0,
+  inline = false
 }) {
   const [isEditMenuOpen, setIsEditMenuOpen] = useState(false);
   const editMenuRef = useRef(null);
@@ -84,7 +86,11 @@ export function Toolbar({
   const treesLabel = tr('manageTreesBtn', isHi ? 'वृक्ष प्रबंधन' : 'Manage Trees');
 
   return (
-    <div className="bar bar-compact" role="region" aria-label={translate('controlsAria')}>
+    <div
+      className={`bar bar-compact${inline ? ' bar-inline' : ''}`}
+      role="region"
+      aria-label={translate('controlsAria')}
+    >
       <div className="bar-primary-row">
         <div className="bar-search-field">
           <UnifiedSearch
@@ -130,6 +136,17 @@ export function Toolbar({
                   role="menu"
                   aria-label={editBtnLabel}
                 >
+                  <div className="edit-menu-head">
+                    <span className="edit-menu-head-title">{editBtnLabel}</span>
+                    <HelpTooltip
+                      side="bottom"
+                      align="right"
+                      label={isHi ? 'संपादन मेनू जानकारी' : 'Edit menu info'}
+                      text={isHi
+                        ? 'नए सदस्य जोड़ें, बदलाव पूर्ववत/पुनः करें, या प्रिंट करने योग्य PNG और PDF पोस्टर निर्यात करें।'
+                        : 'Add new family members, undo or redo changes, or export crisp PNG and print-ready PDF posters.'}
+                    />
+                  </div>
                   {canEdit && onOpenAddModal && (
                     <button
                       type="button"

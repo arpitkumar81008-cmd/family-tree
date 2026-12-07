@@ -326,6 +326,21 @@ export function Navbar({
   const showMyTreeTab = hasPrivateTree !== false;
   const showCreatePrivateCta = hasPrivateTree === false;
 
+  const visibleSwitcherKeys = [
+    'home',
+    ...(showDemoTab ? ['demo'] : []),
+    ...(showMyTreeTab ? ['mytree'] : [])
+  ];
+  const switcherCount = visibleSwitcherKeys.length;
+  const activeSwitcherKey = isHome
+    ? 'home'
+    : isDemo && showDemoTab
+    ? 'demo'
+    : isMyTree && showMyTreeTab
+    ? 'mytree'
+    : 'home';
+  const switcherIdx = Math.max(0, visibleSwitcherKeys.indexOf(activeSwitcherKey));
+
   const handleCreatePrivateClick = () => {
     if (onCreatePrivateTree) {
       onCreatePrivateTree();
@@ -416,7 +431,12 @@ export function Navbar({
         role="tablist"
         aria-label="View Switcher"
         data-testid="nav-view-switcher"
+        style={{
+          '--switcher-count': switcherCount,
+          '--switcher-idx': switcherIdx
+        }}
       >
+        <span className="nav-tab-glider" aria-hidden="true" />
         <button
           id="nav-btn-home"
           data-testid="nav-btn-home"
@@ -515,24 +535,6 @@ export function Navbar({
               </span>
             )}
           </span>
-        )}
-
-        {currentView !== 'home' && (
-          <button
-            id="nav-btn-share"
-            data-tour-target="share"
-            type="button"
-            className="zbtn nav-action-btn"
-            onClick={copyShareLink}
-            title={translate('shareModalTitle')}
-          >
-            {copied ? translate('linkCopied') : translate('shareTreeBtn')}
-            {pendingRequestCount > 0 && (
-              <span className="nav-badge-count" aria-label={`${pendingRequestCount} pending`}>
-                {pendingRequestCount}
-              </span>
-            )}
-          </button>
         )}
 
         <a
