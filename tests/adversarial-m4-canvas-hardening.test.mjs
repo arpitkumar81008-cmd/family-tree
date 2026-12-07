@@ -974,30 +974,13 @@ describe('Adversarial M4 Hardening Suite: Fullscreen, Touch Gestures & Animation
         onFit: () => {},
         onPan: () => {},
         onReset: () => {},
-        onToggleFullscreen: () => {},
-        isFullscreen: false,
         t: tHi,
         lang: 'hi'
       });
 
-      assert.ok(htmlHiStandard.includes('फुल स्क्रीन'), 'Standard dock must show Hindi fullscreen label');
-      assert.ok(htmlHiStandard.includes('पूर्ण-स्क्रीन दृश्य'), 'Standard dock must have Hindi title');
-
-      const htmlHiFullscreen = renderComponentToHtml(CanvasDock, {
-        zoom: 1.0,
-        onZoomIn: () => {},
-        onZoomOut: () => {},
-        onFit: () => {},
-        onPan: () => {},
-        onReset: () => {},
-        onToggleFullscreen: () => {},
-        isFullscreen: true,
-        t: tHi,
-        lang: 'hi'
-      });
-
-      assert.ok(htmlHiFullscreen.includes('बाहर निकलें'), 'Fullscreen dock must show Hindi exit label');
-      assert.ok(htmlHiFullscreen.includes('पूर्ण-स्क्रीन से बाहर निकलें'), 'Fullscreen dock must have Hindi exit title');
+      assert.ok(!htmlHiStandard.includes('dock-fullscreen-btn'), 'Duplicate fullscreen button must not render in CanvasDock');
+      assert.ok(htmlHiStandard.includes('बड़ा करें'), 'Dock must show Hindi zoom-in label');
+      assert.ok(htmlHiStandard.includes('फ़िट'), 'Dock must show Hindi fit label');
     });
   });
 
@@ -1064,7 +1047,8 @@ describe('Adversarial M4 Hardening Suite: Fullscreen, Touch Gestures & Animation
 
       // .site-nav transition uses transform and opacity
       assert.ok(
-        landingCss.includes('transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease'),
+        landingCss.includes('transform 0.28s cubic-bezier(0.22, 1, 0.36, 1)') &&
+        landingCss.includes('opacity 0.22s ease'),
         '.site-nav must use GPU accelerated properties (transform, opacity)'
       );
       assert.ok(

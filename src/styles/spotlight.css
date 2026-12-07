@@ -1,0 +1,300 @@
+/* Interactive Spotlight Coach-Mark Tutorial (Apple Liquid Glass) */
+
+.spotlight-root {
+  position: fixed;
+  inset: 0;
+  z-index: 1400;
+  pointer-events: auto;
+}
+
+.spotlight-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 13, 12, 0.58);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: spotlightFadeIn 0.22s ease-out;
+}
+
+.spotlight-click-shield {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  background: transparent;
+}
+
+/* Prompt Modal Card */
+.spotlight-prompt-card {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 3;
+  width: min(440px, calc(100vw - 32px));
+  padding: 26px 26px 22px;
+  border-radius: 22px;
+  background: var(--glass-thick, rgba(255, 253, 249, 0.96));
+  backdrop-filter: blur(24px) saturate(175%);
+  -webkit-backdrop-filter: blur(24px) saturate(175%);
+  border: 1px solid var(--line, rgba(30, 26, 23, 0.12));
+  box-shadow: var(--glass-highlight), var(--shadow-modal, 0 24px 60px rgba(0, 0, 0, 0.28));
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: spotlightCardRise 0.28s var(--ease-apple-spring, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.spotlight-kicker {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill, 9999px);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.spotlight-prompt-title {
+  margin: 2px 0 0;
+  font-family: var(--display);
+  font-optical-sizing: auto;
+  font-size: clamp(20px, 2.4vw, 24px);
+  font-weight: 550;
+  line-height: 1.22;
+  letter-spacing: -0.018em;
+  color: var(--ink);
+}
+
+.spotlight-prompt-desc {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.spotlight-prompt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+/* Tour Illuminated Cutout */
+.spotlight-cutout {
+  position: fixed;
+  z-index: 2;
+  border-radius: 14px;
+  border: 2px solid var(--accent);
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--accent) 32%, transparent),
+    0 0 0 9999px rgba(15, 13, 12, 0.68);
+  pointer-events: none;
+  transition:
+    top 0.3s var(--ease-apple-spring, cubic-bezier(0.22, 1, 0.36, 1)),
+    left 0.3s var(--ease-apple-spring, cubic-bezier(0.22, 1, 0.36, 1)),
+    width 0.3s var(--ease-apple-spring, cubic-bezier(0.22, 1, 0.36, 1)),
+    height 0.3s var(--ease-apple-spring, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+/* Tour Floating Tooltip Card */
+.spotlight-tooltip {
+  position: fixed;
+  z-index: 3;
+  box-sizing: border-box;
+  padding: 18px 20px 16px;
+  border-radius: 20px;
+  background: var(--glass-thick, rgba(255, 253, 249, 0.96));
+  backdrop-filter: blur(24px) saturate(175%);
+  -webkit-backdrop-filter: blur(24px) saturate(175%);
+  border: 1px solid var(--line, rgba(30, 26, 23, 0.14));
+  box-shadow: var(--glass-highlight), var(--shadow-popover, 0 18px 44px rgba(0, 0, 0, 0.24));
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition:
+    top 0.28s var(--ease-apple-spring, cubic-bezier(0.22, 1, 0.36, 1)),
+    left 0.28s var(--ease-apple-spring, cubic-bezier(0.22, 1, 0.36, 1));
+  animation: spotlightFadeIn 0.2s ease-out;
+}
+
+.spotlight-tooltip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.spotlight-step-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill, 9999px);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+.spotlight-skip-link {
+  background: transparent;
+  border: none;
+  padding: 4px 8px;
+  border-radius: var(--radius-pill, 9999px);
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color var(--dur-fast) ease, background var(--dur-fast) ease;
+}
+
+.spotlight-skip-link:hover,
+.spotlight-skip-link:focus-visible {
+  color: var(--ink);
+  background: var(--surface-hover);
+}
+
+.spotlight-step-title {
+  margin: 2px 0 0;
+  font-family: var(--display);
+  font-optical-sizing: auto;
+  font-size: 18px;
+  font-weight: 550;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+.spotlight-step-desc {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.52;
+  color: var(--muted);
+}
+
+.spotlight-tooltip-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* Shared Spotlight Buttons */
+.spotlight-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 18px;
+  border-radius: var(--radius-pill, 9999px);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition:
+    transform var(--dur-instant, 120ms) var(--ease-apple-spring, cubic-bezier(0.22, 1, 0.36, 1)),
+    background var(--dur-fast, 190ms) ease,
+    border-color var(--dur-fast, 190ms) ease,
+    color var(--dur-fast, 190ms) ease;
+}
+
+.spotlight-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.spotlight-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.spotlight-btn-primary {
+  background: var(--accent-fill, var(--accent));
+  color: #ffffff;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 26%, transparent);
+}
+
+.spotlight-btn-primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.spotlight-btn-skip,
+.spotlight-btn-ghost {
+  background: var(--surface-elevated);
+  color: var(--ink);
+  border-color: var(--border-subtle);
+}
+
+.spotlight-btn-skip:hover:not(:disabled),
+.spotlight-btn-ghost:hover:not(:disabled) {
+  background: var(--surface-hover);
+  border-color: var(--line-strong);
+}
+
+/* Dark theme contrast polish */
+:root[data-theme="dark"] .spotlight-cutout {
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--accent) 42%, transparent),
+    0 0 0 9999px rgba(6, 5, 4, 0.76);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .spotlight-cutout {
+    box-shadow:
+      0 0 0 4px color-mix(in srgb, var(--accent) 42%, transparent),
+      0 0 0 9999px rgba(6, 5, 4, 0.76);
+  }
+}
+
+@keyframes spotlightFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes spotlightCardRise {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% + 12px)) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+/* Reduced Motion Compliance */
+:root[data-motion="reduce"] .spotlight-backdrop,
+:root[data-motion="reduce"] .spotlight-prompt-card,
+:root[data-motion="reduce"] .spotlight-cutout,
+:root[data-motion="reduce"] .spotlight-tooltip,
+:root[data-motion="reduce"] .spotlight-btn {
+  animation: none !important;
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spotlight-backdrop,
+  .spotlight-prompt-card,
+  .spotlight-cutout,
+  .spotlight-tooltip,
+  .spotlight-btn {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -32,8 +32,8 @@ body {
   left: -14%;
   background: radial-gradient(
     circle at 42% 42%,
-    rgba(194, 155, 97, 0.11) 0%,
-    rgba(194, 155, 97, 0.04) 44%,
+    rgba(194, 155, 97, 0.19) 0%,
+    rgba(194, 155, 97, 0.08) 44%,
     transparent 72%
   );
   animation: heirloomDriftA 34s ease-in-out infinite alternate;
@@ -46,8 +46,8 @@ body {
   right: -12%;
   background: radial-gradient(
     circle at 58% 58%,
-    rgba(158, 27, 50, 0.055) 0%,
-    rgba(158, 27, 50, 0.018) 45%,
+    rgba(158, 27, 50, 0.105) 0%,
+    rgba(158, 27, 50, 0.042) 45%,
     transparent 72%
   );
   animation: heirloomDriftB 40s ease-in-out infinite alternate;
@@ -57,7 +57,7 @@ body {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  opacity: 0.03;
+  opacity: 0.036;
   background-repeat: repeat;
   background-size: 220px 220px;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
@@ -70,7 +70,7 @@ body {
   width: min(52vw, 560px);
   height: min(52vw, 560px);
   color: var(--ink);
-  opacity: 0.045;
+  opacity: 0.072;
   pointer-events: none;
   will-change: transform;
   transform: translate3d(0, 0, 0);
@@ -88,8 +88,8 @@ body {
   :root:not([data-theme="light"]) .heirloom-glow--warm {
     background: radial-gradient(
       circle at 42% 42%,
-      rgba(186, 142, 82, 0.085) 0%,
-      rgba(186, 142, 82, 0.03) 45%,
+      rgba(186, 142, 82, 0.155) 0%,
+      rgba(186, 142, 82, 0.062) 45%,
       transparent 72%
     );
   }
@@ -97,26 +97,26 @@ body {
   :root:not([data-theme="light"]) .heirloom-glow--rose {
     background: radial-gradient(
       circle at 58% 58%,
-      rgba(196, 72, 92, 0.06) 0%,
-      rgba(196, 72, 92, 0.02) 45%,
+      rgba(196, 72, 92, 0.115) 0%,
+      rgba(196, 72, 92, 0.045) 45%,
       transparent 72%
     );
   }
 
   :root:not([data-theme="light"]) .heirloom-grain {
-    opacity: 0.035;
+    opacity: 0.042;
   }
 
   :root:not([data-theme="light"]) .heirloom-motif {
-    opacity: 0.05;
+    opacity: 0.082;
   }
 }
 
 :root[data-theme="dark"] .heirloom-glow--warm {
   background: radial-gradient(
     circle at 42% 42%,
-    rgba(186, 142, 82, 0.085) 0%,
-    rgba(186, 142, 82, 0.03) 45%,
+    rgba(186, 142, 82, 0.155) 0%,
+    rgba(186, 142, 82, 0.062) 45%,
     transparent 72%
   );
 }
@@ -124,18 +124,18 @@ body {
 :root[data-theme="dark"] .heirloom-glow--rose {
   background: radial-gradient(
     circle at 58% 58%,
-    rgba(196, 72, 92, 0.06) 0%,
-    rgba(196, 72, 92, 0.02) 45%,
+    rgba(196, 72, 92, 0.115) 0%,
+    rgba(196, 72, 92, 0.045) 45%,
     transparent 72%
   );
 }
 
 :root[data-theme="dark"] .heirloom-grain {
-  opacity: 0.035;
+  opacity: 0.042;
 }
 
 :root[data-theme="dark"] .heirloom-motif {
-  opacity: 0.05;
+  opacity: 0.082;
 }
 
 @keyframes heirloomDriftA {

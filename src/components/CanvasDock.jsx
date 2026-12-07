@@ -9,8 +9,6 @@ export function CanvasDock({
   onPan,
   viewerName = '',
   onReset,
-  isFullscreen = false,
-  onToggleFullscreen,
   t,
   lang = 'en'
 }) {
@@ -127,26 +125,6 @@ export function CanvasDock({
           onClick={() => onFit?.()}
         >
           <IconFullscreen size={13} /> {translate('fit')}
-        </button>
-
-        <span className="dock-sep" aria-hidden="true" />
-
-        <button
-          type="button"
-          className={`dock-btn text dock-fullscreen-btn${isFullscreen ? ' active' : ''}`}
-          tabIndex={isExpanded ? 0 : -1}
-          aria-label={isFullscreen ? translate('fullscreenExit') : translate('fullscreenEnter')}
-          aria-pressed={Boolean(isFullscreen)}
-          title={
-            isFullscreen
-              ? (isHi ? 'पूर्ण-स्क्रीन से बाहर निकलें' : 'Exit Full-Screen')
-              : (isHi ? 'पूर्ण-स्क्रीन दृश्य' : 'Full-Screen View')
-          }
-          onClick={() => onToggleFullscreen?.()}
-        >
-          {isFullscreen
-            ? <><IconClose size={13} /> {translate('fullscreenExitShort') || 'Exit'}</>
-            : <><IconFullscreen size={13} /> {translate('fullscreenEnterShort') || 'Full'}</>}
         </button>
       </div>
 

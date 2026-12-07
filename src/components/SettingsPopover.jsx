@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { IconSettings, IconLaptop, IconSmartphone } from './Icons.jsx';
+import { IconHelp, IconLaptop, IconSettings, IconSmartphone, IconSparkle } from './Icons.jsx';
 
 export function SettingsPopover({
   isOpen = false,
@@ -16,6 +16,10 @@ export function SettingsPopover({
   setViewportMode,
   lang = 'en',
   setLang,
+  user = null,
+  onSignOut,
+  onOpenHelp,
+  onStartTour,
   t
 }) {
   const popoverRef = useRef(null);
@@ -266,6 +270,51 @@ export function SettingsPopover({
           </div>
         </div>
       </div>
+
+      {(onStartTour || onOpenHelp || (user && onSignOut)) && (
+        <div className="settings-section settings-section-utility">
+          <div className="settings-utility-actions">
+            {onStartTour && (
+              <button
+                type="button"
+                className="zbtn settings-utility-btn"
+                onClick={() => {
+                  onClose?.();
+                  onStartTour();
+                }}
+              >
+                <IconSparkle size={14} />
+                <span>{isHi ? "गाइडेड टूर" : "Guided Tour"}</span>
+              </button>
+            )}
+            {onOpenHelp && (
+              <button
+                type="button"
+                className="zbtn settings-utility-btn"
+                onClick={() => {
+                  onClose?.();
+                  onOpenHelp();
+                }}
+              >
+                <IconHelp size={14} />
+                <span>{isHi ? "सहायता व शॉर्टकट" : "Help & Shortcuts"}</span>
+              </button>
+            )}
+            {user && onSignOut && (
+              <button
+                type="button"
+                className="zbtn settings-utility-btn settings-signout-btn"
+                onClick={() => {
+                  onClose?.();
+                  onSignOut();
+                }}
+              >
+                <span>{translate("signOut") === "signOut" ? (isHi ? "साइन आउट" : "Sign out") : translate("signOut")}</span>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       {hasCustomSettings && (
         <div className="settings-foot">

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 
-export function HelpModal({ lang, close, onClose }) {
+export function HelpModal({ lang, close, onClose, onStartTour }) {
   const handleClose = close || onClose || (() => {});
   const modalRef = useRef(null);
   const closeBtnRef = useRef(null);
@@ -110,11 +110,24 @@ export function HelpModal({ lang, close, onClose }) {
             </tr>
           </tbody>
         </table>
+        {typeof onStartTour === "function" && (
+          <button
+            className="btn primary"
+            type="button"
+            onClick={() => {
+              handleClose();
+              onStartTour();
+            }}
+            style={{ marginTop: "14px", width: "100%" }}
+          >
+            {isHi ? "इंटरैक्टिव टूर शुरू करें" : "Take Interactive Tour"}
+          </button>
+        )}
         <button
           className="btn"
           type="button"
           onClick={handleClose}
-          style={{ marginTop: "14px", width: "100%" }}
+          style={{ marginTop: "10px", width: "100%" }}
         >
           {isHi ? "समझ गया" : "Got It"}
         </button>

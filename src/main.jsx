@@ -7,6 +7,7 @@ import './styles/backdrop.css';
 import './styles/components.css';
 import './styles/tree.css';
 import './styles/landing.css';
+import './styles/spotlight.css';
 
 class ErrorBoundary extends React.Component {
   constructor(props) {

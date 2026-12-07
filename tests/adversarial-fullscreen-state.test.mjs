@@ -663,11 +663,11 @@ describe('Adversarial Empirical Challenge Suite: Full-Screen State Machine (Mile
       );
     });
 
-    it('ADV-FS-22: CanvasDock prop propagation & accessibility labels in both modes', async () => {
+    it('ADV-FS-22: CanvasDock omits duplicate fullscreen button while preserving zoom & fit controls', async () => {
       const CanvasDock = await loadComponent('./src/components/CanvasDock.jsx');
       const t = createTranslator('en');
 
-      // Dock standard mode
+      // Dock standard mode — Comment #11 removed duplicate fullscreen button from CanvasDock
       const htmlDockStandard = renderComponentToHtml(CanvasDock, {
         zoom: 1.0,
         onZoomIn: () => {},
@@ -675,32 +675,14 @@ describe('Adversarial Empirical Challenge Suite: Full-Screen State Machine (Mile
         onFit: () => {},
         onPan: () => {},
         onReset: () => {},
-        onToggleFullscreen: () => {},
-        isFullscreen: false,
         t,
         lang: 'en'
       });
 
-      assert.ok(htmlDockStandard.includes('dock-fullscreen-btn'), 'CanvasDock must render dock-fullscreen-btn');
-      assert.ok(htmlDockStandard.includes('aria-pressed="false"'), 'aria-pressed must be false in standard mode');
-      assert.ok(!htmlDockStandard.includes('dock-fullscreen-btn active'), 'Button must not have active class');
-
-      // Dock fullscreen mode
-      const htmlDockFullscreen = renderComponentToHtml(CanvasDock, {
-        zoom: 1.0,
-        onZoomIn: () => {},
-        onZoomOut: () => {},
-        onFit: () => {},
-        onPan: () => {},
-        onReset: () => {},
-        onToggleFullscreen: () => {},
-        isFullscreen: true,
-        t,
-        lang: 'en'
-      });
-
-      assert.ok(htmlDockFullscreen.includes('dock-fullscreen-btn active'), 'Button must have active class in fullscreen');
-      assert.ok(htmlDockFullscreen.includes('aria-pressed="true"'), 'aria-pressed must be true in fullscreen mode');
+      assert.ok(!htmlDockStandard.includes('dock-fullscreen-btn'), 'CanvasDock must not render duplicate dock-fullscreen-btn');
+      assert.ok(htmlDockStandard.includes('100%'), 'CanvasDock must still render zoom percentage');
+      assert.ok(htmlDockStandard.includes('aria-label="Zoom in"'), 'CanvasDock must render zoom in button');
+      assert.ok(htmlDockStandard.includes('aria-label="Zoom out"'), 'CanvasDock must render zoom out button');
     });
   });
 

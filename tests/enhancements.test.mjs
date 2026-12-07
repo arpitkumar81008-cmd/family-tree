@@ -120,7 +120,7 @@ test('Tab Visibility: Navbar, MobileBottomNav, CreateTreeModal, and LandingPage 
   assert.doesNotMatch(mobWithPrivate, />Demo</);
   assert.match(mobWithPrivate, />My Tree</);
 
-  // CreateTreeModal hides Demo Tree entry when hasPrivateTree === true
+  // CreateTreeModal hides Demo Tree entry and Reset demo section when hasPrivateTree === true
   const createWithPrivate = renderComponentToHtml(CreateTreeModal, {
     t,
     user: { uid: 'u1', email: 'u1@example.com' },
@@ -128,7 +128,10 @@ test('Tab Visibility: Navbar, MobileBottomNav, CreateTreeModal, and LandingPage 
     close: () => {}
   });
   assert.doesNotMatch(createWithPrivate, /Interactive Public Demo/);
-  assert.match(createWithPrivate, /<ul class="tree-directory"><\/ul>/);
+  assert.doesNotMatch(createWithPrivate, /Reset public demo tree/);
+  assert.match(createWithPrivate, /Your Families/);
+  assert.match(createWithPrivate, /Public Family Trees/);
+  assert.match(createWithPrivate, /ct-dir-empty/);
 
   // LandingPage hides Demo CTAs when hasPrivateTree === true
   const landingWithPrivate = renderComponentToHtml(LandingPage, {
@@ -330,6 +333,126 @@ test('Share & Code and Manage Trees controls render cleanly across Navbar, Toolb
     onNavigateMyTree: () => {}
   });
   assert.match(landingHtml, /Manage Trees/);
+});
+
+test('UnifiedSearch: renders Mode 1 person search, viewer perspective chip, and Find Relation trigger', async () => {
+  setupBrowserGlobals('');
+  const t = createTranslator('en');
+  const familyIndex = buildFamilyIndex(INITIAL_DATA);
+  const UnifiedSearch = await loadComponent('src/components/UnifiedSearch.jsx');
+
+  const html = renderComponentToHtml(UnifiedSearch, {
+    variant: 'toolbar',
+    lang: 'en',
+    people: INITIAL_DATA.people,
+    relations: INITIAL_DATA.couples,
+    familyIndex,
+    viewer: INITIAL_DATA.people[0].id,
+    onSetViewer: () => {},
+    onSelectPerson: () => {},
+    onHighlightPath: () => {},
+    t
+  });
+
+  assert.match(html, /data-tour-target="search"/);
+  assert.match(html, /toolbar-relation-btn/);
+  assert.match(html, /Relations from:/);
+  assert.ok(html.includes(INITIAL_DATA.people[0].name), 'Shows active viewer name in perspective chip');
+});
+
+test('CreateTreeModal: consolidates Backup, splits Your Families vs Public Family Trees, and hides Demo Reset for signed-in users', async () => {
+  setupBrowserGlobals('');
+  const t = createTranslator('en');
+  const CreateTreeModal = await loadComponent('src/components/CreateTreeModal.jsx');
+
+  const signedInHtml = renderComponentToHtml(CreateTreeModal, {
+    t,
+    user: { uid: 'u1', email: 'u1@example.com' },
+    hasPrivateTree: true,
+    onExportJson: () => {},
+    onCopyJson: () => {},
+    backupNotice: 'Backup downloaded.',
+    close: () => {}
+  });
+
+  assert.match(signedInHtml, /Family Trees Directory/);
+  assert.match(signedInHtml, /Your Families/);
+  assert.match(signedInHtml, /Public Family Trees/);
+  assert.doesNotMatch(signedInHtml, /Open any public tree below to explore its lineage without signing in/);
+  assert.match(signedInHtml, /Import \/ Export Backup/);
+  assert.match(signedInHtml, /Download JSON/);
+  assert.match(signedInHtml, /Copy JSON/);
+  assert.match(signedInHtml, /Backup downloaded\./);
+  assert.match(signedInHtml, /role="tooltip"/);
+  assert.doesNotMatch(signedInHtml, /Reset public demo tree/);
+
+  const guestHtml = renderComponentToHtml(CreateTreeModal, {
+    t,
+    user: null,
+    hasPrivateTree: false,
+    onRestore: () => {},
+    close: () => {}
+  });
+  assert.match(guestHtml, /Reset public demo tree/);
+});
+
+test('SpotlightTutorial: renders Welcome prompt with Start Tour & Skip Tutorial, and tour phase step counter', async () => {
+  setupBrowserGlobals('');
+  const t = createTranslator('en');
+  const SpotlightTutorial = await loadComponent('src/components/SpotlightTutorial.jsx');
+
+  const promptHtml = renderComponentToHtml(SpotlightTutorial, {
+    isOpen: true,
+    phase: 'prompt',
+    onStartTour: () => {},
+    onClose: () => {},
+    lang: 'en',
+    t
+  });
+  assert.match(promptHtml, /Start Tour/);
+  assert.match(promptHtml, /Skip Tutorial/);
+
+  const tourHtml = renderComponentToHtml(SpotlightTutorial, {
+    isOpen: true,
+    phase: 'tour',
+    onStartTour: () => {},
+    onClose: () => {},
+    lang: 'en',
+    t
+  });
+  assert.match(tourHtml, /1 \/ 5/);
+  assert.match(tourHtml, /Skip tutorial/);
+  assert.match(tourHtml, /Unified Search/);
+});
+
+test('LandingPage: removes hero-lede and features-tabs-box, renders hero showcase image, UnifiedSearch, and narrated video', async () => {
+  setupBrowserGlobals('');
+  const t = createTranslator('en');
+  const LandingPage = await loadComponent('src/components/LandingPage.jsx');
+
+  const html = renderComponentToHtml(LandingPage, {
+    t,
+    lang: 'en',
+    hasPrivateTree: false,
+    memberCount: INITIAL_DATA.people.length,
+    generationCount: 5,
+    branchCount: INITIAL_DATA.couples.length,
+    people: INITIAL_DATA.people,
+    relations: INITIAL_DATA.couples,
+    viewer: '',
+    onExplore: () => {},
+    onCreate: () => {},
+    onNavigateMyTree: () => {}
+  });
+
+  assert.doesNotMatch(html, /class="hero-lede"/);
+  assert.doesNotMatch(html, /features-tabs-box/);
+  assert.doesNotMatch(html, /demo-video-highlights/);
+  assert.match(html, /\/images\/hero-lineage-showcase\.png/);
+  assert.match(html, /\/images\/features\/feat-lineage\.jpg/);
+  assert.match(html, /\/media\/vanshvriksha-tutorial-narrated\.mp4/);
+  assert.match(html, /\/media\/vanshvriksha-tutorial-narrated\.webm/);
+  assert.match(html, /unified-search/);
 });
 
 test.after(async () => {

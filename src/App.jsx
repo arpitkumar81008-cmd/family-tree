@@ -71,8 +71,9 @@ import {
 import { downloadTreePng, printTreePoster } from './utils/treeExportImage.js';
 import Toolbar from './components/Toolbar.jsx';
 import HelpModal from './components/HelpModal.jsx';
-import Tabs from './components/Tabs.jsx';
+import SpotlightTutorial from './components/SpotlightTutorial.jsx';
 import OnboardingToast from './components/OnboardingToast.jsx';
+import { solveComplexRelation } from './utils/kinship.js';
 
 const Canvas = lazy(() => import('./components/Canvas.jsx'));
 const Sheet = lazy(() => import('./components/Sheet.jsx'));
@@ -177,6 +178,8 @@ export function App() {
   const [isMilestonesOpen, setIsMilestonesOpen] = useState(false);
   const [highlightedPathIds, setHighlightedPathIds] = useState([]);
   const [highlightedPathLabel, setHighlightedPathLabel] = useState("");
+  const [backupNotice, setBackupNotice] = useState("");
+  const [spotlightState, setSpotlightState] = useState({ isOpen: false, phase: "prompt" });
   const [historyState, setHistoryState] = useState(() => createHistoryState());
   const [collapsedSubTrees, setCollapsedSubTrees] = useState({});
   const [showGuideBanner, setShowGuideBanner] = useState(() => {
@@ -200,6 +203,16 @@ export function App() {
   const autoLoadedUidRef = useRef(null);
   const saveTimerRef = useRef(null);
   const pendingSaveRef = useRef(null);
+  const pendingTourOnTreeOpenRef = useRef(false);
+  const backupNoticeTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (backupNoticeTimerRef.current) {
+        clearTimeout(backupNoticeTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     activeTreeMetaRef.current = activeTreeMeta;
@@ -1513,6 +1526,7 @@ export function App() {
     }));
     setIsCreateOpen(false);
     recordAppMetric("treesCreated");
+    pendingTourOnTreeOpenRef.current = true;
     enterTree();
   };
 
@@ -1553,6 +1567,7 @@ export function App() {
     }));
     setIsCreateOpen(false);
     recordAppMetric("treesCreated");
+    pendingTourOnTreeOpenRef.current = true;
     enterTree();
   };
 
@@ -1682,6 +1697,175 @@ export function App() {
     return code ? buildPrivateShareUrl(activeTreeId, code) : "";
   };
 
+  const showBackupNotice = useCallback(message => {
+    setBackupNotice(message);
+    if (backupNoticeTimerRef.current) {
+      clearTimeout(backupNoticeTimerRef.current);
+    }
+    backupNoticeTimerRef.current = setTimeout(() => {
+      backupNoticeTimerRef.current = null;
+      setBackupNotice("");
+    }, 3500);
+  }, []);
+
+  const buildBackupJsonString = useCallback(() => {
+    return JSON.stringify(
+      {
+        version: 2,
+        exportedAt: new Date().toISOString(),
+        lang: treeState.lang,
+        data: treeState.data,
+        photos: treeState.photos
+      },
+      null,
+      2
+    );
+  }, [treeState.lang, treeState.data, treeState.photos]);
+
+  const handleExportJson = useCallback(() => {
+    try {
+      const json = buildBackupJsonString();
+      const blob = new Blob([json], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "vanshvriksha-backup.json";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showBackupNotice(t("backupDownloaded"));
+    } catch {
+      showBackupNotice(t("copyFail"));
+    }
+  }, [buildBackupJsonString, showBackupNotice, t]);
+
+  const handleCopyJson = useCallback(async () => {
+    const json = buildBackupJsonString();
+    try {
+      if (navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(json);
+        showBackupNotice(t("copied"));
+        return;
+      }
+      const ta = document.createElement("textarea");
+      ta.value = json;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      showBackupNotice(t("copied"));
+    } catch {
+      showBackupNotice(t("copyFail"));
+    }
+  }, [buildBackupJsonString, showBackupNotice, t]);
+
+  const handleHighlightPathByIds = useCallback(
+    (personAId, personBId) => {
+      if (!personAId || !personBId || personAId === personBId) return;
+      const res = solveComplexRelation(familyIndex, personAId, personBId, treeState.lang);
+      const ids =
+        Array.isArray(res?.path) && res.path.length > 0
+          ? res.path
+          : Array.isArray(res?.pathSteps) && res.pathSteps.length > 0
+            ? [res.pathSteps[0].fromId, ...res.pathSteps.map(s => s.toId)]
+            : [personAId, personBId];
+      const relLabel = res?.relation || res?.shortLabel || "";
+      const aName = displayName(personAId) || personAId;
+      const bName = displayName(personBId) || personBId;
+      setHighlightedPathIds(ids);
+      setHighlightedPathLabel(relLabel ? `${aName} → ${bName} (${relLabel})` : `${aName} → ${bName}`);
+      recordAppMetric("relationsSolved");
+    },
+    [familyIndex, treeState.lang, displayName]
+  );
+
+  const handleHomeSelectPerson = useCallback(
+    personId => {
+      if (!personId) return;
+      setTreeState(prev => ({ ...prev, viewer: personId }));
+      setSelectedPersonId(personId);
+      if (hasPrivateTree && !activeTreeId) {
+        handleNavigateMyTree();
+      } else {
+        enterTree();
+      }
+    },
+    [hasPrivateTree, activeTreeId]
+  );
+
+  const handleHomeHighlightPath = useCallback(
+    (personAId, personBId) => {
+      handleHighlightPathByIds(personAId, personBId);
+      if (hasPrivateTree && !activeTreeId) {
+        handleNavigateMyTree();
+      } else {
+        enterTree();
+      }
+    },
+    [handleHighlightPathByIds, hasPrivateTree, activeTreeId]
+  );
+
+  const triggerSpotlightPromptIfEligible = useCallback(() => {
+    let dismissed = false;
+    try {
+      dismissed = sessionStorage.getItem("vv_tour_dismissed") === "1";
+    } catch {}
+    if (!dismissed) {
+      setSpotlightState({ isOpen: true, phase: "prompt" });
+    }
+  }, []);
+
+  const openCreateTreeModal = useCallback(() => {
+    pendingTourOnTreeOpenRef.current = true;
+    setIsCreateOpen(true);
+  }, []);
+
+  const handleStartSpotlightTour = useCallback(() => {
+    setIsCreateOpen(false);
+    setIsHelpModalOpen(false);
+    setIsSettingsOpen(false);
+    if (currentView !== "tree") {
+      if (hasPrivateTree) {
+        handleNavigateMyTree();
+      } else {
+        enterTree();
+      }
+    }
+    setSpotlightState({ isOpen: true, phase: "tour" });
+  }, [currentView, hasPrivateTree]);
+
+  const handleCloseSpotlight = useCallback(() => {
+    setSpotlightState({ isOpen: false, phase: "prompt" });
+    try {
+      sessionStorage.setItem("vv_tour_dismissed", "1");
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    if (
+      pendingTourOnTreeOpenRef.current &&
+      currentView === "tree" &&
+      !isCreateOpen &&
+      !isAuthOpen &&
+      !loadingTree &&
+      !treeAccessDenied
+    ) {
+      pendingTourOnTreeOpenRef.current = false;
+      triggerSpotlightPromptIfEligible();
+    }
+  }, [
+    currentView,
+    isCreateOpen,
+    isAuthOpen,
+    loadingTree,
+    treeAccessDenied,
+    triggerSpotlightPromptIfEligible
+  ]);
+
   return (
     <>
       <HeirloomBackdrop />
@@ -1711,7 +1895,7 @@ export function App() {
           setShareModalFocusJoinCode(false);
           setIsShareOpen(true);
         }}
-        onCreatePrivateTree={() => setIsCreateOpen(true)}
+        onCreatePrivateTree={openCreateTreeModal}
         onEnsurePrivateShareLink={handleEnsurePrivateShareLink}
         onNavigateHome={handleNavigateHome}
         onNavigateDemo={handleNavigateDemo}
@@ -1733,6 +1917,8 @@ export function App() {
         setMotion={setMotion}
         viewportMode={viewportMode}
         setViewportMode={setViewportMode}
+        onOpenHelp={() => setIsHelpModalOpen(true)}
+        onStartTour={handleStartSpotlightTour}
         isSettingsOpen={isSettingsOpen}
         setIsSettingsOpen={setIsSettingsOpen}
       />
@@ -1758,8 +1944,14 @@ export function App() {
             memberCount={INITIAL_DATA.people.length}
             generationCount={5}
             branchCount={INITIAL_DATA.couples.length}
+            people={treeState.data.people}
+            relations={treeState.data.couples}
+            viewer={treeState.viewer}
+            onSetViewer={vId => setTreeState(prev => ({ ...prev, viewer: vId }))}
+            onHomeSelectPerson={handleHomeSelectPerson}
+            onHomeHighlightPath={handleHomeHighlightPath}
             onExplore={openDemoTree}
-            onCreate={() => setIsCreateOpen(true)}
+            onCreate={openCreateTreeModal}
             onNavigateMyTree={handleNavigateMyTree}
             onJoinWithCode={() => {
               setShareModalFocusJoinCode(true);
@@ -1992,9 +2184,12 @@ export function App() {
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
         people={treeState.data.people}
+        relations={treeState.data.couples}
         displayName={displayName}
         t={t}
         lang={treeState.lang}
+        onSelectPerson={openPersonDetails}
+        onHighlightPath={handleHighlightPathByIds}
         onOpenAddModal={() => canEdit && setIsAddModalOpen(true)}
         onOpenRelationSolver={() => {
           setIsRelationSolverOpen(true);
@@ -2006,12 +2201,13 @@ export function App() {
         canRedo={historyState.future.length > 0}
         onUndo={handleUndo}
         onRedo={handleRedo}
-        searchMatchCount={searchMatches.length}
-        activeSearchIndex={activeSearchIndex}
-        onStepSearchMatch={handleStepSearchMatch}
         onOpenMilestones={() => setIsMilestonesOpen(true)}
         onExportPng={handleExportPng}
         onPrintPoster={handlePrintPoster}
+        onOpenShareModal={() => {
+          setShareModalFocusJoinCode(false);
+          setIsShareOpen(true);
+        }}
         onOpenTreesModal={() => setIsCreateOpen(true)}
         pendingRequestCount={pendingRequests.length}
       />
@@ -2056,21 +2252,6 @@ export function App() {
           }}
         />
       </Suspense>
-
-      {/* Tools & Details Tabs */}
-      <Tabs
-        activeTab={activeTab}
-        setActiveTab={setActiveTab}
-        treeState={treeState}
-        familyIndex={familyIndex}
-        lang={treeState.lang}
-        t={t}
-        displayName={displayName}
-        openPerson={openPersonDetails}
-        onImport={handleImport}
-        onReset={handleReset}
-        canEdit={canEdit}
-      />
 
       {/* Footer */}
       <footer className="site-footer">
@@ -2150,6 +2331,7 @@ export function App() {
         <HelpModal
           lang={treeState.lang}
           close={() => setIsHelpModalOpen(false)}
+          onStartTour={handleStartSpotlightTour}
         />
       )}
 
@@ -2209,6 +2391,9 @@ export function App() {
             onCreateBlank={handleCreateBlank}
             onImport={handleCreateImport}
             onRestore={handleCreateRestore}
+            onExportJson={handleExportJson}
+            onCopyJson={handleCopyJson}
+            backupNotice={backupNotice}
             onOpenShareModal={() => {
               setIsCreateOpen(false);
               setShareModalFocusJoinCode(false);
@@ -2331,6 +2516,15 @@ export function App() {
         </Suspense>
       )}
 
+      <SpotlightTutorial
+        isOpen={spotlightState.isOpen}
+        phase={spotlightState.phase}
+        onStartTour={() => setSpotlightState({ isOpen: true, phase: "tour" })}
+        onClose={handleCloseSpotlight}
+        lang={treeState.lang}
+        t={t}
+      />
+
       <OnboardingToast
         currentView={currentView}
         activeTab={activeTab}
@@ -2342,7 +2536,7 @@ export function App() {
         currentView={currentView}
         activeTreeId={activeTreeId}
         hasPrivateTree={hasPrivateTree}
-        onCreatePrivateTree={() => setIsCreateOpen(true)}
+        onCreatePrivateTree={openCreateTreeModal}
         onNavigateHome={handleNavigateHome}
         onNavigateDemo={handleNavigateDemo}
         onNavigateMyTree={handleNavigateMyTree}

@@ -119,12 +119,13 @@
   --body: "Familjen Grotesk", "Hind", -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", sans-serif;
   --deva: "Tiro Devanagari Hindi", "Noto Serif Devanagari", "Hind", Georgia, serif;
 
-  /* Concentric Corner Radii */
+  /* Concentric Corner Radii (Apple HIG) */
   --radius-xs: 8px;
   --radius-sm: 10px;
   --radius-md: 14px;
-  --radius-lg: 18px;
-  --radius-pill: 9999px;
+  --radius-lg: 20px;
+  --radius-xl: 24px;
+  --radius-pill: 980px;
   --transition-fast: 0.18s cubic-bezier(0.22, 1, 0.36, 1);
   --nav-height: 58px;
 
@@ -138,6 +139,8 @@
   --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.72);
   --surface-glass: var(--glass-regular);
   --surface-glass-subtle: var(--glass-ultra);
+  --treewrap-bg-fallback: rgba(255, 253, 249, 0.78);
+  --treewrap-bg: color-mix(in srgb, var(--surface) 78%, transparent);
   --scrim-blur: blur(8px);
   --border-crisp: 1px solid var(--line);
   --spring-micro: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s cubic-bezier(0.22, 1, 0.36, 1);
@@ -196,6 +199,8 @@
     --glass-highlight: inset 0 1px 0 rgba(255, 248, 238, 0.08);
     --surface-glass: var(--glass-regular);
     --surface-glass-subtle: var(--glass-ultra);
+    --treewrap-bg-fallback: rgba(24, 21, 19, 0.80);
+    --treewrap-bg: color-mix(in srgb, var(--surface) 80%, transparent);
 
     --shadow-card: 0 2px 6px rgba(0, 0, 0, 0.36);
     --shadow-card-hover: 0 10px 24px rgba(0, 0, 0, 0.52);
@@ -251,6 +256,8 @@
   --glass-highlight: inset 0 1px 0 rgba(255, 248, 238, 0.08);
   --surface-glass: var(--glass-regular);
   --surface-glass-subtle: var(--glass-ultra);
+  --treewrap-bg-fallback: rgba(24, 21, 19, 0.80);
+  --treewrap-bg: color-mix(in srgb, var(--surface) 80%, transparent);
 
   --shadow-card: 0 2px 6px rgba(0, 0, 0, 0.36);
   --shadow-card-hover: 0 10px 24px rgba(0, 0, 0, 0.52);
@@ -288,11 +295,15 @@ iframe[src*="accounts.google.com"] {
     --glass-ultra: rgba(255, 253, 249, 0.95);
     --glass-regular: rgba(250, 247, 241, 0.97);
     --glass-thick: #fffdf9;
+    --treewrap-bg-fallback: rgba(255, 253, 249, 0.92);
+    --treewrap-bg: rgba(255, 253, 249, 0.92);
   }
   :root[data-theme="dark"] {
     --glass-ultra: rgba(26, 23, 21, 0.95);
     --glass-regular: rgba(26, 23, 21, 0.97);
     --glass-thick: #1a1715;
+    --treewrap-bg-fallback: rgba(24, 21, 19, 0.94);
+    --treewrap-bg: rgba(24, 21, 19, 0.94);
   }
 }
 

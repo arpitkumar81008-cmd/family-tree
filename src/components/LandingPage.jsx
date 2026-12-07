@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { animate, stagger } from 'motion';
 import { IconPlay } from './Icons.jsx';
+import UnifiedSearch from './UnifiedSearch.jsx';
 
 function isMobileCarouselActive() {
   if (typeof window === 'undefined' || typeof document === 'undefined') return false;
@@ -150,7 +151,13 @@ export function LandingPage({
   onExplore,
   onCreate,
   onNavigateMyTree,
-  onJoinWithCode
+  onJoinWithCode,
+  people = [],
+  relations = [],
+  viewer = '',
+  onSetViewer,
+  onHomeSelectPerson,
+  onHomeHighlightPath
 }) {
   const translate = typeof t === 'function' ? t : (key => key);
   const tr = (key, fallback) => {
@@ -158,63 +165,13 @@ export function LandingPage({
     const res = t(key);
     return !res || res === key ? fallback : res;
   };
+
   const rootRef = useRef(null);
-  const featurePanelRef = useRef(null);
-  const [activeFeatureTab, setActiveFeatureTab] = useState(0);
-  const [isTabAutoPaused, setIsTabAutoPaused] = useState(false);
-  const featureTabPausedRef = useRef(false);
-  const featureTabResumeTimerRef = useRef(null);
+  const demoVideoRef = useRef(null);
+  const [needsAudioTap, setNeedsAudioTap] = useState(false);
+
   const featuresCarousel = useMobileCarousel(4, 4);
   const tutorialsCarousel = useMobileCarousel(4, 4);
-
-  const pauseFeatureTab = useCallback(() => {
-    featureTabPausedRef.current = true;
-    setIsTabAutoPaused(true);
-    if (featureTabResumeTimerRef.current) clearTimeout(featureTabResumeTimerRef.current);
-  }, []);
-
-  const resumeFeatureTabDelayed = useCallback((delayMs = 4000) => {
-    if (featureTabResumeTimerRef.current) clearTimeout(featureTabResumeTimerRef.current);
-    featureTabResumeTimerRef.current = setTimeout(() => {
-      featureTabPausedRef.current = false;
-      setIsTabAutoPaused(false);
-    }, delayMs);
-  }, []);
-
-  const handleFeatureTabSelect = useCallback(
-    idx => {
-      setActiveFeatureTab(idx);
-      pauseFeatureTab();
-      resumeFeatureTabDelayed(6000);
-    },
-    [pauseFeatureTab, resumeFeatureTabDelayed]
-  );
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return undefined;
-    const timer = setInterval(() => {
-      if (featureTabPausedRef.current || isMotionReduced()) return;
-      setActiveFeatureTab(prev => (prev + 1) % 4);
-    }, 4000);
-    return () => {
-      clearInterval(timer);
-      if (featureTabResumeTimerRef.current) clearTimeout(featureTabResumeTimerRef.current);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || isMotionReduced()) return undefined;
-    const panelEl = featurePanelRef.current;
-    if (!panelEl) return undefined;
-    const items = panelEl.querySelectorAll('.features-tab-item');
-    if (!items.length) return undefined;
-    const controls = animate(
-      items,
-      { opacity: [0, 1], y: [8, 0] },
-      { duration: 0.28, delay: stagger(0.045) }
-    );
-    return () => controls?.stop?.();
-  }, [activeFeatureTab]);
 
   const handleScrollToTutorials = useCallback(e => {
     if (e) e.preventDefault();
@@ -227,6 +184,70 @@ export function LandingPage({
     }
   }, []);
 
+  const handleEnableVideoAudio = useCallback(() => {
+    const video = demoVideoRef.current;
+    if (!video) return;
+    video.muted = false;
+    try {
+      video.volume = 1;
+    } catch {
+      // Ignore read-only volume in some mobile browsers
+    }
+    const playPromise = video.play?.();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => {});
+    }
+    setNeedsAudioTap(false);
+  }, []);
+
+  const handleVideoVolumeChange = useCallback(() => {
+    const video = demoVideoRef.current;
+    if (video && !video.muted) {
+      setNeedsAudioTap(false);
+    }
+  }, []);
+
+  // Scroll-activated viewport playback with unmuted-first attempt and graceful muted fallback
+  useEffect(() => {
+    const video = demoVideoRef.current;
+    if (!video || typeof IntersectionObserver === 'undefined') return undefined;
+
+    const io = new IntersectionObserver(
+      entries => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            if (video.paused) {
+              video.muted = false;
+              const playPromise = video.play?.();
+              if (playPromise && typeof playPromise.then === 'function') {
+                playPromise
+                  .then(() => {
+                    setNeedsAudioTap(false);
+                  })
+                  .catch(() => {
+                    video.muted = true;
+                    setNeedsAudioTap(true);
+                    const mutedPlay = video.play?.();
+                    if (mutedPlay && typeof mutedPlay.catch === 'function') {
+                      mutedPlay.catch(() => {});
+                    }
+                  });
+              }
+            }
+          } else if (!video.paused) {
+            video.pause();
+          }
+        });
+      },
+      { threshold: 0.55 }
+    );
+
+    io.observe(video);
+    return () => {
+      io.disconnect();
+    };
+  }, []);
+
   useEffect(() => {
     const el = rootRef.current;
     if (!el || typeof document === 'undefined') return;
@@ -237,7 +258,7 @@ export function LandingPage({
 
     let heroAnimControls = null;
     if (!isReduced) {
-      const heroNodes = el.querySelectorAll('.hero .eyebrow, .hero .hero-title, .hero .hero-lede, .hero .hero-cta');
+      const heroNodes = el.querySelectorAll('.hero .eyebrow, .hero .hero-title, .hero .hero-cta, .hero .hero-search-wrap');
       if (heroNodes.length) {
         heroAnimControls = animate(
           heroNodes,
@@ -272,7 +293,7 @@ export function LandingPage({
   const features = [
     {
       num: '01',
-      image: '/images/features/feat-lineage.jpg',
+      image: '/images/features/feat-lineage.jpg?v=2',
       alt: lang === 'hi' ? 'स्पष्ट पारिवारिक वंश वृक्ष चित्रण' : 'Family tree lineage diagram illustration',
       tag: lang === 'hi' ? 'वंश वृक्ष' : 'Family Tree',
       title: translate('feat1Title'),
@@ -304,94 +325,6 @@ export function LandingPage({
     }
   ];
 
-  const featureTabs = lang === 'hi'
-    ? [
-        {
-          id: 'canvas',
-          label: 'कैनवास',
-          items: [
-            { title: 'पारिवारिक शाखाएँ', desc: 'मुख्य व ससुराल शाखाओं पर तुरंत ध्यान दें' },
-            { title: 'पिंच और फुल स्क्रीन', desc: 'सहज ज़ूम नियंत्रण और पूरा स्क्रीन दृश्य' },
-            { title: 'लैपटॉप और मोबाइल', desc: 'हर स्क्रीन के लिए संतुलित और स्पष्ट लेआउट' },
-            { title: 'स्पष्ट वंशावली रेखाएँ', desc: 'बिना किसी उलझाव के पीढ़ियों का जुड़ाव' }
-          ]
-        },
-        {
-          id: 'kinship',
-          label: 'रिश्ते व खोज',
-          items: [
-            { title: '40+ भारतीय रिश्ते', desc: 'चाचा, बुआ, मामा, मौसी सहित सटीक संबंध' },
-            { title: 'रिश्ता मार्ग', desc: 'किन्हीं दो सदस्यों का सटीक जुड़ाव देखें' },
-            { title: 'दृष्टिकोण बदलें', desc: 'किसी भी सदस्य की नजर से पूरा वृक्ष देखें' },
-            { title: 'त्वरित नाम खोज', desc: 'मिलते-जुलते नामों पर तुरंत पहुँचें' }
-          ]
-        },
-        {
-          id: 'bilingual',
-          label: 'द्विभाषी व यादें',
-          items: [
-            { title: 'अंग्रेज़ी और हिन्दी', desc: 'लिखते ही स्वतः देवनागरी हिन्दी तैयार' },
-            { title: 'पोर्ट्रेट व HEIC', desc: 'स्वतः संपीड़न के साथ स्पष्ट सदस्य फ़ोटो' },
-            { title: 'जन्मदिन व मील के पत्थर', desc: 'आने वाले जन्मदिन और आयु का सरल विवरण' },
-            { title: 'नोट्स और स्मृतियाँ', desc: 'पैतृक स्थान, यादें और सम्मानजनक स्व. चिह्न' }
-          ]
-        },
-        {
-          id: 'share',
-          label: 'निजी व बैकअप',
-          items: [
-            { title: 'निजी क्लाउड सिंक', desc: 'Google या ईमेल से सभी डिवाइस पर सुरक्षित सिंक' },
-            { title: 'पारिवारिक कोड', desc: 'एक्सेस कोड व स्वीकृति से रिश्तेदारों को जोड़ें' },
-            { title: 'PNG व PDF पोस्टर', desc: 'प्रिंट करने योग्य स्पष्ट वंश पोस्टर सहेजें' },
-            { title: 'Undo और बैकअप', desc: 'बदलाव पूर्ववत करें और पोर्टेबल बैकअप रखें' }
-          ]
-        }
-      ]
-    : [
-        {
-          id: 'canvas',
-          label: 'Canvas',
-          items: [
-            { title: 'Family Branches', desc: 'Focus main or in-law lineages in one tap' },
-            { title: 'Pinch & Full Screen', desc: 'Fluid zoom, pan, and edge-to-edge canvas' },
-            { title: 'Adaptive Layout', desc: 'Crafted for desktop, tablet, and mobile' },
-            { title: 'Crisp Connectors', desc: 'Clean generation lines with zero overlap' }
-          ]
-        },
-        {
-          id: 'kinship',
-          label: 'Kinship',
-          items: [
-            { title: '40+ Indian Terms', desc: 'Chacha, Bua, Mama, Mausi, Jethani, and more' },
-            { title: 'Relation Path', desc: 'Trace the exact bridge between any two people' },
-            { title: 'Any Perspective', desc: 'View every relationship from anyone’s point of view' },
-            { title: 'Instant Search', desc: 'Find and step through matching relatives fast' }
-          ]
-        },
-        {
-          id: 'bilingual',
-          label: 'Bilingual',
-          items: [
-            { title: 'English & Hindi', desc: 'Real-time Devanagari transliteration as you type' },
-            { title: 'Portraits & HEIC', desc: 'Add crisp member photos with instant compression' },
-            { title: 'Milestones', desc: 'Upcoming family birthdays and age reminders' },
-            { title: 'Memories & Notes', desc: 'Hometowns, stories, and respectful late tags' }
-          ]
-        },
-        {
-          id: 'share',
-          label: 'Privacy & Export',
-          items: [
-            { title: 'Private Cloud Sync', desc: 'Stay safely synced across devices with Google or email' },
-            { title: 'Family Access Code', desc: 'Invite relatives by code or owner approval' },
-            { title: 'Print Posters', desc: 'Export high-resolution PNG and PDF keepsakes' },
-            { title: 'Undo & Backup', desc: 'Step backward anytime or keep a JSON archive' }
-          ]
-        }
-      ];
-
-  const activeTabObj = featureTabs[activeFeatureTab] || featureTabs[0];
-
   const tutorials = [
     ['tut1Step', 'tut1Title', 'tut1Body'],
     ['tut2Step', 'tut2Title', 'tut2Body'],
@@ -405,7 +338,6 @@ export function LandingPage({
         <div className="hero-copy">
           <p className="eyebrow">{translate('landEyebrow')}</p>
           <h1 className="hero-title">{translate('landTitle')}</h1>
-          <p className="hero-lede">{translate('landLede')}</p>
           <div className="hero-cta">
             {hasPrivateTree ? (
               <>
@@ -454,100 +386,35 @@ export function LandingPage({
               {lang === 'hi' ? '60 सेकंड का वीडियो गाइड देखें' : 'Watch 60s walkthrough'}
             </a>
           </div>
+          <div className="hero-search-wrap">
+            <UnifiedSearch
+              variant="home"
+              lang={lang}
+              people={people}
+              relations={relations}
+              viewer={viewer}
+              onSetViewer={onSetViewer}
+              onSelectPerson={onHomeSelectPerson}
+              onHighlightPath={onHomeHighlightPath}
+              t={t}
+            />
+          </div>
         </div>
 
-        <aside className="hero-specimen" aria-hidden="true">
-          <div className="specimen-card">
-            <div className="specimen-head">
-              <span className="specimen-archive">
-                {tr('heroSpecimenArchive', lang === 'hi' ? 'वंशावली नमूना' : 'Archival Lineage')}
-              </span>
-              <span className="specimen-title">
-                {tr(
-                  'heroSpecimenTitle',
-                  lang === 'hi' ? 'वर्मा परिवार वंश · 5 पीढ़ियाँ' : 'Verma Family Chronicle · 5 Generations'
-                )}
-              </span>
-            </div>
-
-            <div className="specimen-diagram">
-              <svg
-                className="specimen-lines"
-                viewBox="0 0 320 186"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                {/* Gen 1 couple bridge */}
-                <line x1="120" y1="30" x2="200" y2="30" className="specimen-stroke-accent" />
-                <line x1="160" y1="30" x2="160" y2="62" className="specimen-stroke-main" />
-                <line x1="108" y1="62" x2="212" y2="62" className="specimen-stroke-main" />
-                <line x1="108" y1="62" x2="108" y2="76" className="specimen-stroke-main" />
-                <line x1="212" y1="62" x2="212" y2="76" className="specimen-stroke-muted" />
-
-                {/* Gen 2 to Gen 3 */}
-                <line x1="108" y1="106" x2="108" y2="128" className="specimen-stroke-main" />
-                <line x1="72" y1="128" x2="144" y2="128" className="specimen-stroke-main" />
-                <line x1="72" y1="128" x2="72" y2="142" className="specimen-stroke-main" />
-                <line x1="144" y1="128" x2="144" y2="142" className="specimen-stroke-main" />
-              </svg>
-
-              <div className="specimen-row specimen-row-gen1">
-                <div className="specimen-node is-root">
-                  <span className="specimen-monogram">{lang === 'hi' ? 'रा' : 'R'}</span>
-                  <span className="specimen-name">
-                    {tr('heroSpecimenGen1A', lang === 'hi' ? 'राघव' : 'Raghav')}
-                  </span>
-                </div>
-                <div className="specimen-node is-root">
-                  <span className="specimen-monogram is-warm">{lang === 'hi' ? 'क' : 'K'}</span>
-                  <span className="specimen-name">
-                    {tr('heroSpecimenGen1B', lang === 'hi' ? 'कमला' : 'Kamla')}
-                  </span>
-                </div>
-              </div>
-
-              <div className="specimen-row specimen-row-gen2">
-                <div className="specimen-node is-focus">
-                  <span className="specimen-monogram">{lang === 'hi' ? 'वि' : 'V'}</span>
-                  <span className="specimen-name">
-                    {tr('heroSpecimenGen2A', lang === 'hi' ? 'विक्रम' : 'Vikram')}
-                  </span>
-                </div>
-                <div className="specimen-node is-subtle">
-                  <span className="specimen-monogram is-warm">{lang === 'hi' ? 'मी' : 'M'}</span>
-                  <span className="specimen-name">
-                    {tr('heroSpecimenGen2B', lang === 'hi' ? 'मीरा' : 'Meera')}
-                  </span>
-                </div>
-              </div>
-
-              <div className="specimen-row specimen-row-gen3">
-                <div className="specimen-node">
-                  <span className="specimen-monogram">{lang === 'hi' ? 'आ' : 'A'}</span>
-                  <span className="specimen-name">
-                    {tr('heroSpecimenGen3A', lang === 'hi' ? 'आरव' : 'Aarav')}
-                  </span>
-                </div>
-                <div className="specimen-node">
-                  <span className="specimen-monogram is-warm">{lang === 'hi' ? 'अ' : 'A'}</span>
-                  <span className="specimen-name">
-                    {tr('heroSpecimenGen3B', lang === 'hi' ? 'अनन्या' : 'Ananya')}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div className="specimen-foot">
-              <span>
-                {tr(
-                  'heroSpecimenCaption',
-                  lang === 'hi'
-                    ? 'दादा · पिताजी · पुत्र — 40+ सटीक भारतीय रिश्ते'
-                    : 'Dada · Pitaji · Putra — 40+ Indian kinship ties'
-                )}
-              </span>
-            </div>
-          </div>
+        <aside className="hero-specimen">
+          <figure className="hero-showcase-frame">
+            <img
+              src="/images/hero-lineage-showcase.png"
+              alt={
+                lang === 'hi'
+                  ? 'पीढ़ियों से जुड़े पारिवारिक वृक्ष, रिश्ते और महत्वपूर्ण तिथियों का चित्रण'
+                  : 'Connected multi-generation Indian family lineage showcase with English and Hindi kinship ties'
+              }
+              className="hero-showcase-img"
+              loading="eager"
+              decoding="async"
+            />
+          </figure>
         </aside>
       </section>
 
@@ -558,51 +425,60 @@ export function LandingPage({
         aria-labelledby="demo-video-heading"
       >
         <div className="demo-video-head">
-          <p className="eyebrow">
-            {lang === 'hi' ? 'त्वरित वीडियो परिचय' : 'Guided Walkthrough'}
-          </p>
           <h2 id="demo-video-heading" className="section-title">
             {lang === 'hi'
               ? 'एक मिनट में वंशवृक्ष का उपयोग सीखें'
               : 'See VanshVriksha in action'}
           </h2>
-          <p className="demo-video-sub">
-            {lang === 'hi'
-              ? 'डेमो वृक्ष देखें, सदस्य जोड़ें, भारतीय रिश्ते खोजें, जन्मदिन व वर्षगाँठ देखें और परिवार के साथ सुरक्षित साझा करें।'
-              : 'Explore the 5-generation canvas, add relatives with auto-Hindi, solve Indian kinship, track birthdays & anniversaries, and share privately.'}
-          </p>
         </div>
 
         <div className="demo-video-frame">
           <video
+            ref={demoVideoRef}
             className="demo-video-player"
             controls
             preload="metadata"
             playsInline
             poster="/media/vanshvriksha-tutorial-poster.png"
+            onVolumeChange={handleVideoVolumeChange}
             aria-label={
               lang === 'hi'
                 ? 'नए उपयोगकर्ताओं के लिए वंशवृक्ष ट्यूटोरियल वीडियो'
                 : 'VanshVriksha new-user tutorial walkthrough video'
             }
           >
+            <source src="/media/vanshvriksha-tutorial-narrated.mp4" type="video/mp4" />
+            <source src="/media/vanshvriksha-tutorial-narrated.webm" type="video/webm" />
             <source src="/media/vanshvriksha-tutorial.webm" type="video/webm" />
             {lang === 'hi'
               ? 'आपका ब्राउज़र इस वीडियो को चलाने में असमर्थ है।'
               : 'Your browser does not support HTML5 video playback.'}
           </video>
-        </div>
-
-        <div className="demo-video-highlights" aria-label={lang === 'hi' ? 'वीडियो में शामिल विषय' : 'Walkthrough highlights'}>
-          {(lang === 'hi'
-            ? ['5-पीढ़ी कैनवास', 'सदस्य जोड़ें', 'रिश्ता खोजक', 'जन्मदिन व वर्षगाँठ', 'परिवार कोड साझाकरण', 'English · हिन्दी']
-            : ['5-Gen Canvas', 'Add Relatives', 'Kinship Solver', 'Birthdays & Anniversaries', 'Family Access Code', 'English · हिन्दी']
-          ).map((label, idx) => (
-            <React.Fragment key={label}>
-              {idx > 0 && <span className="demo-highlight-sep" aria-hidden="true">·</span>}
-              <span className="demo-highlight-item">{label}</span>
-            </React.Fragment>
-          ))}
+          {needsAudioTap && (
+            <button
+              type="button"
+              className="demo-video-unmute-btn"
+              onClick={handleEnableVideoAudio}
+              aria-label={lang === 'hi' ? 'ऑडियो विवरण सुनें' : 'Tap for audio narration'}
+            >
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+              </svg>
+              <span>{lang === 'hi' ? 'ऑडियो विवरण सुनें' : 'Tap for audio narration'}</span>
+            </button>
+          )}
         </div>
       </section>
 
@@ -652,59 +528,6 @@ export function LandingPage({
               onClick={() => featuresCarousel.handleDotClick(dotIdx)}
             />
           ))}
-        </div>
-        <div
-          className="features-tabs-box"
-          data-paused={isTabAutoPaused ? 'true' : 'false'}
-          onMouseEnter={pauseFeatureTab}
-          onMouseLeave={() => resumeFeatureTabDelayed(3500)}
-          onTouchStart={pauseFeatureTab}
-          onTouchEnd={() => resumeFeatureTabDelayed(5000)}
-          onFocus={pauseFeatureTab}
-          onBlur={() => resumeFeatureTabDelayed(3500)}
-        >
-          <div
-            className="features-tablist"
-            role="tablist"
-            aria-label={lang === 'hi' ? 'मुख्य सुविधाएँ' : 'Platform features'}
-          >
-            {featureTabs.map((tab, idx) => {
-              const isSelected = activeFeatureTab === idx;
-              return (
-                <button
-                  key={tab.id}
-                  id={`feature-tab-${tab.id}`}
-                  type="button"
-                  role="tab"
-                  aria-selected={isSelected}
-                  aria-controls={`feature-panel-${tab.id}`}
-                  className={`features-tab-btn${isSelected ? ' is-active' : ''}`}
-                  onClick={() => handleFeatureTabSelect(idx)}
-                >
-                  <span className="ftb-index">{String(idx + 1).padStart(2, '0')}</span>
-                  <span>{tab.label}</span>
-                </button>
-              );
-            })}
-          </div>
-          <div
-            ref={featurePanelRef}
-            id={`feature-panel-${activeTabObj.id}`}
-            role="tabpanel"
-            aria-labelledby={`feature-tab-${activeTabObj.id}`}
-            className="features-tabpanel"
-          >
-            <div className="features-tab-grid">
-              {activeTabObj.items.map(item => (
-                <div className="features-tab-item" key={item.title}>
-                  <div className="fti-head">
-                    <h3>{item.title}</h3>
-                  </div>
-                  <p className="fti-desc">{item.desc}</p>
-                </div>
-              ))}
-            </div>
-          </div>
         </div>
       </section>
 

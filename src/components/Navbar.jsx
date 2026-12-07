@@ -44,11 +44,14 @@ export function Navbar({
   setMotion,
   viewportMode = 'auto',
   setViewportMode,
+  onOpenHelp,
+  onStartTour,
   isSettingsOpen = false,
   setIsSettingsOpen
 }) {
   const [copied, setCopied] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
 
   const lastScrollYRef = useRef(0);
   const tickingRef = useRef(false);
@@ -56,11 +59,13 @@ export function Navbar({
   const copyTimerRef = useRef(null);
   const navRef = useRef(null);
   const isCollapsedRef = useRef(isCollapsed);
+  const isScrolledRef = useRef(isScrolled);
   const isSettingsOpenRef = useRef(isSettingsOpen);
   const viewportModeRef = useRef(viewportMode);
 
   // Keep ref mirrors synchronized with latest values
   isCollapsedRef.current = isCollapsed;
+  isScrolledRef.current = isScrolled;
   isSettingsOpenRef.current = isSettingsOpen;
   viewportModeRef.current = viewportMode;
 
@@ -111,7 +116,9 @@ export function Navbar({
   useEffect(() => {
     setIsCollapsed(false);
     if (typeof window !== 'undefined') {
-      lastScrollYRef.current = Math.max(0, window.scrollY || 0);
+      const curY = Math.max(0, window.scrollY || 0);
+      lastScrollYRef.current = curY;
+      setIsScrolled(curY > 20);
     }
   }, [currentView]);
 
@@ -135,8 +142,8 @@ export function Navbar({
       ? window.cancelAnimationFrame
       : (id) => clearTimeout(id);
 
-    // Initialize lastScrollY to current scroll position
-    lastScrollYRef.current = Math.max(
+    // Initialize lastScrollY and isScrolled to current scroll position
+    const initialScrollY = Math.max(
       0,
       window.scrollY !== undefined
         ? window.scrollY
@@ -144,6 +151,8 @@ export function Navbar({
           ? window.pageYOffset
           : (typeof document !== 'undefined' && document.documentElement ? document.documentElement.scrollTop : 0))
     );
+    lastScrollYRef.current = initialScrollY;
+    setIsScrolled(initialScrollY > 20);
 
     const handleScroll = () => {
       if (tickingRef.current) return;
@@ -151,6 +160,18 @@ export function Navbar({
       tickingRef.current = true;
       rafIdRef.current = requestAnimFrame(() => {
         tickingRef.current = false;
+
+        // Scroll-reactive floating dock elevation (desktop + mobile)
+        const rawScrollY = window.scrollY !== undefined
+          ? window.scrollY
+          : (window.pageYOffset !== undefined
+            ? window.pageYOffset
+            : (typeof document !== 'undefined' && document.documentElement ? document.documentElement.scrollTop : 0));
+
+        const nextScrolled = rawScrollY > 20;
+        if (nextScrolled !== isScrolledRef.current) {
+          setIsScrolled(nextScrolled);
+        }
 
         // 1. Viewport check: Never collapse on desktop / laptop
         if (!checkIsMobile()) {
@@ -181,13 +202,7 @@ export function Navbar({
           return;
         }
 
-        // 4. Current scroll position with fallback and rubber-band clamp
-        const rawScrollY = window.scrollY !== undefined
-          ? window.scrollY
-          : (window.pageYOffset !== undefined
-            ? window.pageYOffset
-            : (typeof document !== 'undefined' && document.documentElement ? document.documentElement.scrollTop : 0));
-
+        // 4. Rubber-band clamp for mobile directional collapse
         const maxScroll = typeof document !== 'undefined' && document.documentElement
           ? Math.max(0, document.documentElement.scrollHeight - (window.innerHeight || 0))
           : Infinity;
@@ -306,7 +321,8 @@ export function Navbar({
     !isDemoTree && (isPrivateTree ?? (activeTreeMeta && activeTreeMeta.isPublic === false))
   );
 
-  const showDemoTab = hasPrivateTree !== true;
+  const hasOwnTree = hasPrivateTree === true || Boolean(cleanActiveTreeId);
+  const showDemoTab = !hasOwnTree;
   const showMyTreeTab = hasPrivateTree !== false;
   const showCreatePrivateCta = hasPrivateTree === false;
 
@@ -371,7 +387,7 @@ export function Navbar({
   return (
     <nav
       ref={navRef}
-      className={`site-nav${isCollapsed ? ' is-collapsed' : ''}`}
+      className={`site-nav${isScrolled ? ' is-scrolled' : ''}${isCollapsed ? ' is-collapsed' : ''}`}
       aria-label="Primary"
       aria-hidden={isCollapsed}
       onFocus={handleFocus}
@@ -485,9 +501,9 @@ export function Navbar({
             )}
             <span
               className="badge-context"
-              title={resolvedTitle || (isDemoTree ? translate('badgeDemoTree') : translate('badgePrivateTree'))}
+              title={resolvedTitle || (isDemoTree && !hasOwnTree ? translate('badgeDemoTree') : translate('badgePrivateTree'))}
             >
-              {isDemoTree
+              {isDemoTree && !hasOwnTree
                 ? translate('badgeDemoTree')
                 : resolvedTitle
                 ? translate('badgeViewingTree', resolvedTitle)
@@ -504,6 +520,7 @@ export function Navbar({
         {currentView !== 'home' && (
           <button
             id="nav-btn-share"
+            data-tour-target="share"
             type="button"
             className="zbtn nav-action-btn"
             onClick={copyShareLink}
@@ -579,6 +596,10 @@ export function Navbar({
             setViewportMode={setViewportMode}
             lang={lang}
             setLang={setLang}
+            user={user}
+            onSignOut={onSignOut}
+            onOpenHelp={onOpenHelp}
+            onStartTour={onStartTour}
             t={t}
           />
         </div>

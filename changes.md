@@ -4,6 +4,35 @@ All notable UI, UX, and feature updates to **VanshVriksha** (`family-tree`).
 
 ---
 
+## 2026-12-07 — Comprehensive 21-Point UI/UX Polish, Unified Search, Narrated Video & Spotlight Tour
+
+### 1. Floating Scroll-Reactive Apple Dock & Fixed Center Switcher (`Navbar.jsx`, `landing.css`, `tokens.css`)
+- Upgraded `.site-nav` to a centered floating Apple Liquid Glass pill dock (`3-column CSS Grid: minmax(0, 1fr) auto minmax(0, 1fr)`) so `Home | Demo Tree` stays geometrically locked at the exact horizontal center (`0px` shift) across view switches.
+- Added scroll-reactive `.is-scrolled` compact elevation state and Apple concentric radii (`--radius-pill: 980px`, `--radius-md: 14px`, `--radius-lg: 20px`, `--radius-xl: 24px`).
+- Strictly removed Demo Tree tabs/badges whenever the user has their own private tree (`hasPrivateTree`).
+- Right-aligned `.site-footer` cleanly across viewports.
+
+### 2. Unified Search & Consolidated Toolbar (`UnifiedSearch.jsx`, `Toolbar.jsx`, `SettingsPopover.jsx`, `components.css`, `Icons.jsx`)
+- Added `<UnifiedSearch />` in both the Home Hero (`variant="home"`) and Tree Toolbar (`variant="toolbar"`), unifying **Find Person (+ Relations From perspective chip)** and **Find Relation (40+ Indian kinship solver + Highlight Path on Tree)** in one Apple-glass popover.
+- Consolidated `+ Add Member`, `Undo`, `Redo`, `Export PNG`, and `Print / PDF` into a single **Edit** dropdown menu (`#toolbar-edit-btn`), kept a single `Milestones` button, and added CSS container queries so toolbar pills collapse gracefully to `44×44px` icon buttons without text collision.
+- Audited `SettingsPopover.jsx` to hold only app preferences with zero duplicated toolbar/edit actions.
+
+### 3. Home Page Declutter, Redesigned Artwork & Narrated Scroll-Play Walkthrough (`LandingPage.jsx`, `public/images/*`, `public/media/*`)
+- Removed `.hero-lede`, `.features-tabs-box`, and walkthrough video eyebrow/subtitle/chips.
+- Replaced the hero SVG specimen with archival illustration `public/images/hero-lineage-showcase.png` and refreshed Feature Card #1 with `public/images/features/feat-lineage.jpg` matching the current orthogonal portrait-card layout.
+- Generated Indian-English neural narration (`en-IN-NeerjaNeural`) muxed into `vanshvriksha-tutorial-narrated.mp4` (H.264/AAC) and `.webm` (VP9/Opus), wired with `IntersectionObserver` (`threshold: 0.55`) scroll-play/pause and a 1-tap unmute overlay pill.
+
+### 4. Translucent Tree Canvas Backdrop, Single Fullscreen Control & Streamlined Manage Trees (`App.jsx`, `CanvasDock.jsx`, `CreateTreeModal.jsx`, `backdrop.css`, `tree.css`)
+- Boosted `.heirloom-backdrop` warm botanical/orbital visibility and made `.treewrap` softly translucent (`--treewrap-bg` + `blur(8px)`) so the animated backdrop shines through `?view=tree`.
+- Removed the redundant bottom `<Tabs />` (`How are we related? | Birthdays | Backup`) from the tree workspace and removed the duplicate `Full screen` button from `CanvasDock.jsx`.
+- Redesigned `CreateTreeModal.jsx` with a collapsible **Family Trees Directory** (`Your Families` vs `Public Family Trees`), hover/focus comment-bubble tooltips on Join by Code & Start a New Tree, full-width proportionate `Start tree` button, a single collapsible **Import / Export Backup** dropdown (Download JSON, Copy JSON, Import JSON), and strict hiding of *Reset public demo tree* for signed-in / private-tree users.
+
+### 5. Interactive Spotlight Coach-Mark Tutorial & 100% Bilingual Parity (`SpotlightTutorial.jsx`, `spotlight.css`, `HelpModal.jsx`, `en.js`, `hi.js`)
+- Added `<SpotlightTutorial />` with a Welcome prompt (`Start Tour` / `Skip Tutorial`) triggered when creating a tree and replayable from `HelpModal` or `SettingsPopover`, featuring a 5-step illuminated spotlight cutout across `[data-tour-target="search" | "edit" | "milestones" | "share" | "trees"]`.
+- Added all new English & Devanagari Hindi i18n keys with 100% key parity verified by automated tests.
+
+---
+
 ## 2026-12-06 — Editorial Heirloom Redesign, Animated Backdrop & Google One Tap Fix
 
 ### 1. Google One Tap White Border Fix (`src/styles/tokens.css`, `src/services/googleOneTap.js`)
